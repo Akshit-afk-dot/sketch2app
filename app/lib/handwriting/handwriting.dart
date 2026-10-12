@@ -35,11 +35,52 @@ Future<void> readElementTexts(
 ) async {
   for (final e in list.elements) {
     if (e.type.hasText && (e.textStrokes.isNotEmpty || reader.readsImage)) {
-      e.text = await reader.read([
+      final text = await reader.read([
         for (final id in e.textStrokes) ?strokes[id],
       ], e.box);
+      e.text = text == null ? null : tidyLabel(text);
     }
   }
+}
+
+/// Hand-lettered labels made into UI text. Sketches are often lettered in capitals, which recognizers
+/// misread in a few typical ways (photo test, 2026-10-12: "EMA|L", "SIGN (N"). Inside a word with
+/// capitals and no lower-case letters, `|`, `l`, an interior `!` and an unpaired bracket are an I. A label
+/// in capitals of 4+ letters then becomes sentence case ("SIGN IN" -> "Sign in"), as real UI text is;
+/// shorter ones (OK, PIN, OTP, list marks like X5) are kept as written.
+String tidyLabel(String text) {
+  final fixed = text.split(' ').map(_fixCapitalWord).join(' ');
+  final letters = fixed.replaceAll(RegExp('[^A-Za-z]'), '');
+  if (letters.length < 4 || letters != letters.toUpperCase()) return fixed;
+  final lower = fixed.toLowerCase();
+  final first = lower.indexOf(RegExp('[a-z]'));
+  return lower.substring(0, first) +
+      lower[first].toUpperCase() +
+      lower.substring(first + 1);
+}
+
+String _fixCapitalWord(String w) {
+  final letters = w.replaceAll(RegExp('[^A-Za-z]'), '');
+  if (!letters.contains(RegExp('[A-Z]')) ||
+      letters.contains(RegExp('[a-km-z]'))) {
+    return w;
+  }
+  bool isLetter(int i) =>
+      i >= 0 && i < w.length && RegExp('[A-Za-z|]').hasMatch(w[i]);
+  final paired =
+      '('.allMatches(w).length == ')'.allMatches(w).length &&
+      '['.allMatches(w).length == ']'.allMatches(w).length;
+  final out = StringBuffer();
+  for (var i = 0; i < w.length; i++) {
+    final c = w[i];
+    final misread =
+        c == 'l' ||
+        c == '|' ||
+        (c == '!' && isLetter(i - 1) && isLetter(i + 1)) ||
+        ('()[]'.contains(c) && !paired);
+    out.write(misread ? 'I' : c);
+  }
+  return out.toString();
 }
 
 final _listMark = RegExp(r'^\s*[xX×*]\s*\d{1,2}\s*$');

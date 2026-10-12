@@ -181,19 +181,29 @@ class _SettingsPageState extends State<SettingsPage> {
               onChanged: (v) => s.debugOverlay = v,
             ),
             const Divider(),
-            ListTile(
-              title: const Text('Layout'),
-              subtitle: const Text(
-                'How the sketch becomes a screen spec; any failure falls back to Rules',
+            const ListTile(
+              title: Text('Layout'),
+              subtitle: Text(
+                'How the sketch becomes a screen spec: rules, or the fine-tuned LLM on this phone '
+                'or on a laptop over Wi-Fi (LAN). Any failure falls back to Rules.',
               ),
-              trailing: SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'rules', label: Text('Rules')),
-                  ButtonSegment(value: 'device', label: Text('On-device LLM')),
-                  ButtonSegment(value: 'lan', label: Text('LAN LLM')),
-                ],
-                selected: {s.layoutMode},
-                onSelectionChanged: (v) => s.layoutMode = v.first,
+            ),
+            // Below the text, full width: as the tile's trailing widget it squeezed the title into a
+            // one-letter column on a phone.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: 'rules', label: Text('Rules')),
+                    ButtonSegment(value: 'device', label: Text('On-device')),
+                    ButtonSegment(value: 'lan', label: Text('LAN')),
+                  ],
+                  selected: {s.layoutMode},
+                  onSelectionChanged: (v) => s.layoutMode = v.first,
+                ),
               ),
             ),
             if (s.layoutMode == 'lan')

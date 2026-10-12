@@ -134,6 +134,10 @@ class HeuristicLayoutBuilder {
 
 final _listMark = RegExp(r'^\s*[xX×*]\s*(\d{1,2})\s*$');
 final _secret = RegExp(r'pass|pin|secret|otp', caseSensitive: false);
+final _freeText = RegExp(
+  r'note|message|comment|description|about|bio|address|feedback|review',
+  caseSensitive: false,
+);
 
 /// Trimmed single-line label limited to the schema's 80 characters, or null if nothing readable.
 String? _clean(String? s) {
@@ -393,7 +397,7 @@ class _FrameLayout {
       ),
       ElementType.input => InputNode(
         text ?? 'Input',
-        multiline: e.box.h > 0.15 * u,
+        multiline: _isMultiline(e, text),
       ),
       ElementType.text => TextNode(
         text ?? 'Text',
@@ -422,6 +426,13 @@ class _FrameLayout {
       ElementType.listmark => null,
     };
   }
+
+  /// A multi-line field is drawn as a clearly taller box, or its label names free text. The element box
+  /// includes the label written above the field, so a normal field is 0.13-0.27 of the frame width tall
+  /// (synthetic test set, p5-p99) and the user's photographed fields 0.26; the old cut-off of 0.15 made
+  /// 82% of single-line fields multi-line.
+  bool _isMultiline(SketchElement e, String? text) =>
+      e.box.h > 0.3 * u || _freeText.hasMatch(text ?? '');
 
   SpecNode _card(SketchElement card, List<SketchElement> body, String? link) {
     final children = _arrange(_childrenOf(card, body), body);

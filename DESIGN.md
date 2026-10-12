@@ -262,11 +262,16 @@ Users can photograph a sketch drawn on paper; the app converts it on the device 
   and "end" after. A native crash (ONNX Runtime, ML Kit, out of memory) gives Dart no error, but the next
   launch finds a step that never ended and says so; Settings > Diagnostics shares the log. Added after the
   first real-photo crash, on a phone without USB debugging. Its first catch: the app died inside
-  `onnx run` (55 strokes, so not input size). ONNX Runtime 1.28's Arm64 CPU backend uses KleidiAI
-  kernels, whose convolutions have a known memory blow-up on some Arm64 CPUs (flutter_onnxruntime 1.8.1
-  changelog, microsoft/onnxruntime#29538); sessions now set `mlas.disable_kleidiai=1` (key verified in
-  ORT 1.28 headers) and 2 threads. If the runtime still crashes, the next launch switches to the
-  rule-based recognizer automatically and says so.
+  `onnx run` (55 strokes, so not input size). A first guess (ONNX Runtime's KleidiAI Arm kernels) was
+  wrong: the release APK crashes the same way on the x86_64 emulator, whose logcat names the cause,
+  `JNI DETECTED ERROR ... java_class == null ... OrtSession.run`. R8, the release-build code shrinker,
+  had renamed ONNX Runtime's Java classes, which its native code looks up by name; it also broke ML Kit
+  text recognition (a NullPointerException in merged internal classes: the "text reading unavailable"
+  seen on the phone). Debug builds do not shrink, so every earlier on-device test passed. Release builds
+  now skip R8 (all three native SDKs cross JNI; the app's own Java code is tiny). If the runtime still
+  crashes, the next launch switches to the rule-based recognizer automatically and says so. Lesson: test
+  the release APK, not only `flutter run`; `scripts/build_apk.ps1 -Abi x86_64` builds one for the
+  laptop's emulator.
 
 ## 12. Rejected alternatives (running list)
 

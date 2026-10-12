@@ -173,10 +173,17 @@ Asked for by the user: take a photo of a paper sketch, upload it in the app, con
   24k instead of 12k training photos (val 0.747 -> 0.772, test 0.751 -> 0.773).
   Tried and dropped: outline tracing for fused thick blobs (+0.0004).
 - Known weak points: arrows (link F1 0.15: shafts cut at crossings, heads fused), small handwriting written
-  with a thick pen fuses into blobs, ruled paper unsupported. The perfect-grouping ceiling is 0.905, so the
+  with a thick pen fuses into blobs, ruled paper removed by rules only (no ruled photos in training). The perfect-grouping ceiling is 0.905, so the
   model (0.75) is the main gap; more photos or epochs are the next cheap step.
+- First real photo on the user's phone (2026-10-12): the release APK closed during `onnx run`. Reproduced
+  on the laptop's emulator with an x86_64 release APK (`build_apk.ps1 -Abi x86_64`): R8 had renamed ONNX
+  Runtime's Java classes (JNI abort) and broke ML Kit OCR ("text reading unavailable"). Release builds now
+  skip R8. Same emulator run also fixed: inputs wrongly multi-line (rule fired on 82% of synthetic inputs),
+  capital-letter OCR misreads ("EMA|L" -> "Email"), Settings layout selector squeezing its title, and the
+  app now opens Preview after a photo import. Emulator result for the user's login photo: image, Email,
+  Password (secure), Sign in; learned photo model, ~1.5 s from photo to preview.
 - Next: Photo study with classmates (Needs you 3); on-device latency; re-run the ink-mode layout and
-  end-to-end rows on an idle laptop (arrow rule changed; latency figures).
+  end-to-end rows on an idle laptop (arrow rule changed; multi-line rule changed; latency figures).
 
 ### P7 Evaluation — rule-based end-to-end done
 

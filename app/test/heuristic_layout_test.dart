@@ -60,6 +60,7 @@ void main() {
     final c = (login.body as ColNode).c;
     expect(c.map((n) => n.type), ['img', 'input', 'input', 'btn', 'text']);
     expect((c[2] as InputNode).secure, isTrue, reason: 'label contains "pass"');
+    expect((c[1] as InputNode).multiline, isFalse);
     expect((c[3] as ButtonNode).go, 'items');
     final list = spec.screens[1];
     expect(list.appbar?.title, 'Items');
@@ -116,6 +117,23 @@ void main() {
       'Search',
       'Profile',
     ]);
+  });
+
+  test('a field drawn with its label above stays single-line; tall boxes and "Notes" are multi-line', () {
+    final b = SketchBuilder()..frame(0, 0);
+    final w = _Words();
+    // Proportions of the photographed login sketch: label + box ~0.26 of the frame width.
+    w.add(b.word(30, 40, 5), 'Email');
+    b.rect(30, 66, 300, 54);
+    w.add(b.word(30, 180, 5), 'Notes');
+    b.rect(30, 206, 300, 54);
+    w.add(b.word(30, 320, 7), 'Comment');
+    b.rect(30, 346, 300, 54);
+    w.add(b.word(30, 460, 3), 'Bio');
+    b.rect(30, 486, 300, 130);
+    final c = (_pipeline(b, w).screens.single.body as ColNode).c;
+    expect(c.map((n) => n.type), ['input', 'input', 'input', 'input']);
+    expect([for (final n in c) (n as InputNode).multiline], [false, true, true, true]);
   });
 
   test('empty canvas still yields a valid one-screen spec', () {

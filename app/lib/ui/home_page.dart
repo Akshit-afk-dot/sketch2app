@@ -175,8 +175,9 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// Photo of a paper sketch -> strokes on the canvas -> convert right away.
-  Future<void> _importPhoto() async {
+  /// Photo of a paper sketch -> strokes on the canvas -> convert right away -> show the Preview tab
+  /// (photo import is one step from paper to app; when drawing, the user stays on the Sketch tab).
+  Future<void> _importPhoto(TabController? tabs) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -235,7 +236,12 @@ class _HomePageState extends State<HomePage> {
             ? 'No drawing found: try a darker pen or more light'
             : '$found. Erase stray marks if needed.',
       );
-      if (strokes > 0) unawaited(_convert());
+      if (strokes > 0) {
+        final before = _result;
+        await _convert();
+        // Preview is the second of three tabs on a phone, the first of two on a wide screen.
+        if (mounted && _result != before) tabs?.animateTo(tabs.length - 2);
+      }
     } on Object catch (e) {
       _snack('Could not read the photo: $e');
     } finally {
@@ -450,15 +456,21 @@ class _HomePageState extends State<HomePage> {
             icon: const Icon(Icons.add_to_queue),
             onPressed: controller.addFrame,
           ),
-          IconButton(
-            tooltip: 'Photo of a paper sketch',
-            icon: _importing
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.add_a_photo_outlined),
-            onPressed: _importing ? null : _importPhoto,
+          // A context below the DefaultTabController, so the import can show the Preview tab.
+          Builder(
+            builder: (tabContext) => IconButton(
+              tooltip: 'Photo of a paper sketch',
+              icon: _importing
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.add_a_photo_outlined),
+              onPressed: _importing
+                  ? null
+                  : () =>
+                        _importPhoto(DefaultTabController.maybeOf(tabContext)),
+            ),
           ),
         ],
       ),
