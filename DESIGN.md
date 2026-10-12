@@ -286,6 +286,27 @@ Users can photograph a sketch drawn on paper; the app converts it on the device 
   `(` for I; `y`, `u`, ... in lower case) fixed, labels in capitals put in sentence case. Measured on two
   photos only: the Photo study is the real test.
 
+## 11b. App UI (2026-10-13)
+
+- Material 3 from one seed, ink blue `#3B5BDB`, with the fidelity scheme variant (the default variant muted
+  it to grey-blue); light and dark themes. Component themes (lib/ui/theme.dart) set shapes once.
+- Phone layout: Sketch / Preview / Code in a bottom navigation bar (thumb reach; the old top tabs could not
+  be swiped anyway, since a swipe on the canvas is a stroke). Convert is a floating button on the Sketch
+  view, shown only once there is ink. A badge marks a new preview after converting a drawing; photo
+  import and samples open the preview directly (one step from input to app).
+- First run: a welcome card on the empty canvas leads with the headline feature (take a photo / gallery),
+  then drawing, a sample and the cheat sheet. The handwriting-pack prompt shows only while drawing (photos
+  use OCR) and can be dismissed.
+- Samples: their words are placeholder squiggles, so they carry their text (SketchBuilder.labels,
+  KnownLabelsReader) and convert with the rule-based recognizer: the learned ink model, trained on
+  handwriting, misreads these machine-drawn shapes (the Shop sample's cards came out as images).
+- Preview in a phone mockup with a status bar in the generated app's colours; chips give screens, time
+  and which stage fell back, if any. Code: file chips and an always-dark editor panel with line numbers.
+- Dark theme on the canvas: the paper stays white; ink off the paper (arrows between screens) is drawn
+  light. The cheat sheet's drawings sit on white tiles for the same reason.
+- Launcher icon drawn by scripts/make_launcher_icon.py (adaptive, with a monochrome layer for themed
+  icons); app label "Sketch2App".
+
 ## 12. Rejected alternatives (running list)
 
 | Alternative | Why not |

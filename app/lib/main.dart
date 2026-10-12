@@ -11,6 +11,7 @@ import 'diagnostics/run_log.dart';
 import 'handwriting/handwriting.dart';
 import 'ui/app_settings.dart';
 import 'ui/home_page.dart';
+import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -78,7 +79,9 @@ class Sketch2App extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Sketch2App',
-      theme: ThemeData(colorSchemeSeed: Colors.deepPurple),
+      debugShowCheckedModeBanner: false,
+      theme: appTheme(Brightness.light),
+      darkTheme: appTheme(Brightness.dark),
       home: HomePage(
         settings: settings,
         handwriting: handwriting,

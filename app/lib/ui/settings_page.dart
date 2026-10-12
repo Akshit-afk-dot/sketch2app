@@ -9,6 +9,7 @@ import '../recognize/onnx_recognizer.dart';
 import 'app_settings.dart';
 import 'cheat_sheet_page.dart';
 import 'diagnostics_page.dart';
+import 'theme.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
@@ -143,20 +144,26 @@ class _SettingsPageState extends State<SettingsPage> {
       body: ListenableBuilder(
         listenable: s,
         builder: (context, _) => ListView(
+          padding: const EdgeInsets.only(bottom: 24),
           children: [
+            const SectionHeader('Drawing'),
             SwitchListTile(
+              secondary: const Icon(Icons.bolt_outlined),
               title: const Text('Auto-convert'),
               subtitle: const Text('Convert 1.5 s after you stop drawing'),
               value: s.autoConvert,
               onChanged: (v) => s.autoConvert = v,
             ),
             SwitchListTile(
+              secondary: const Icon(Icons.edit_outlined),
               title: const Text('Stylus only'),
               subtitle: const Text('Fingers pan and zoom; only the pen draws'),
               value: s.stylusOnly,
               onChanged: (v) => s.stylusOnly = v,
             ),
+            const SectionHeader('Recognition'),
             SwitchListTile(
+              secondary: const Icon(Icons.psychology_outlined),
               title: const Text('Learned recognizer'),
               subtitle: const Text(
                 'Off = rule-based recognizer (the baseline; also the automatic fallback)',
@@ -165,6 +172,7 @@ class _SettingsPageState extends State<SettingsPage> {
               onChanged: (v) => s.useModelRecognizer = v,
             ),
             SwitchListTile(
+              secondary: const Icon(Icons.photo_outlined),
               title: const Text('Show photo under ink'),
               subtitle: const Text(
                 'Imported photos: compare the extracted strokes with the paper',
@@ -173,6 +181,7 @@ class _SettingsPageState extends State<SettingsPage> {
               onChanged: (v) => s.showPhoto = v,
             ),
             SwitchListTile(
+              secondary: const Icon(Icons.select_all_rounded),
               title: const Text('Debug overlay'),
               subtitle: const Text(
                 'Recognized boxes on the canvas and per-stage timings',
@@ -180,9 +189,10 @@ class _SettingsPageState extends State<SettingsPage> {
               value: s.debugOverlay,
               onChanged: (v) => s.debugOverlay = v,
             ),
-            const Divider(),
+            const SectionHeader('Layout'),
             const ListTile(
-              title: Text('Layout'),
+              leading: Icon(Icons.dashboard_outlined),
+              title: Text('Layout engine'),
               subtitle: Text(
                 'How the sketch becomes a screen spec: rules, or the fine-tuned LLM on this phone '
                 'or on a laptop over Wi-Fi (LAN). Any failure falls back to Rules.',
@@ -191,7 +201,7 @@ class _SettingsPageState extends State<SettingsPage> {
             // Below the text, full width: as the tile's trailing widget it squeezed the title into a
             // one-letter column on a phone.
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: SizedBox(
                 width: double.infinity,
                 child: SegmentedButton<String>(
@@ -252,9 +262,9 @@ class _SettingsPageState extends State<SettingsPage> {
                       : 'Push it from the laptop with scripts/push_model.ps1 to ${_modelPath ?? 'the app folder'}',
                 ),
               ),
-            const Divider(),
+            const SectionHeader('Handwriting'),
             ListTile(
-              leading: const Icon(Icons.draw_outlined),
+              leading: const Icon(Icons.translate_rounded),
               title: const Text('Handwriting pack (English)'),
               subtitle: Text(switch (_hwReady) {
                 null => 'Checking...',
@@ -274,6 +284,15 @@ class _SettingsPageState extends State<SettingsPage> {
                     )
                   : null,
             ),
+            const SectionHeader('Help and diagnostics'),
+            ListTile(
+              leading: const Icon(Icons.help_outline_rounded),
+              title: const Text('How to sketch'),
+              subtitle: const Text('The symbols the app understands'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const CheatSheetPage()),
+              ),
+            ),
             ListTile(
               leading: const Icon(Icons.fact_check_outlined),
               title: const Text('Recognizer self-test'),
@@ -292,13 +311,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 MaterialPageRoute<void>(
                   builder: (_) => const DiagnosticsPage(),
                 ),
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.help_outline),
-              title: const Text('How to sketch (cheat sheet)'),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const CheatSheetPage()),
               ),
             ),
           ],

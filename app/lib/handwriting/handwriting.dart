@@ -132,6 +132,32 @@ String _fixCapitalWord(String w) {
   return out.toString();
 }
 
+/// Labels known in advance for particular strokes (the bundled samples: their words are squiggles, not
+/// letters). Keyed by stroke object, not id: a stroke drawn later can reuse an erased stroke's id. Any
+/// other handwriting goes to [fallback].
+class KnownLabelsReader implements HandwritingReader {
+  KnownLabelsReader(this.labels, this.fallback);
+
+  final Map<InkStroke, String> labels;
+  final HandwritingReader fallback;
+
+  @override
+  Future<bool> isReady() async => true;
+
+  @override
+  Future<bool> prepare({bool wifiOnly = false}) =>
+      fallback.prepare(wifiOnly: wifiOnly);
+
+  @override
+  bool get readsImage => false;
+
+  @override
+  Future<String?> read(List<InkStroke> strokes, Box area) async {
+    final known = [for (final s in strokes) ?labels[s]];
+    return known.isNotEmpty ? known.join(' ') : fallback.read(strokes, area);
+  }
+}
+
 final _listMark = RegExp(r'^\s*[xX×*]\s*\d{1,2}\s*$');
 
 class MlKitHandwritingReader implements HandwritingReader {

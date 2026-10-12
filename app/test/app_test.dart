@@ -45,13 +45,30 @@ void main() {
       await _loadSampleAndConvert(tester);
       await tester.tap(find.text('Preview'));
       await tester.pumpAndSettle();
-      // No handwriting reader in tests, so labels are the generic fallbacks.
-      await tester.tap(find.text('Button'));
+      // The sample's placeholder words carry their text (KnownLabelsReader), so no handwriting
+      // reader is needed for real labels.
+      expect(find.text('Password'), findsOneWidget);
+      await tester.tap(find.text('Sign in'));
       await tester.pumpAndSettle();
-      // Without handwriting the second screen's title falls back to its number, and the unreadable
-      // "x5" mark stays a single item: navigation is what this test checks.
-      expect(find.text('Screen 2'), findsOneWidget);
+      expect(find.text('Items'), findsOneWidget);
+      expect(find.text('Item'), findsNWidgets(5), reason: '"x5" list mark');
       expect(find.byType(BackButton), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'first run: welcome card, no Convert on an empty canvas, a sample opens the preview',
+    (tester) async {
+      await _pumpApp(tester, const Size(420, 900));
+      expect(find.text('Paper sketch to working app'), findsOneWidget);
+      expect(find.text('Convert'), findsNothing);
+      await tester.tap(find.text('Try a sample'));
+      await tester.pumpAndSettle();
+      expect(find.text('Paper sketch to working app'), findsNothing);
+      expect(find.text('Sign in'), findsOneWidget, reason: 'preview shown');
+      await tester.tap(find.text('Sketch'));
+      await tester.pumpAndSettle();
+      expect(find.text('Convert'), findsOneWidget);
     },
   );
 
@@ -62,7 +79,7 @@ void main() {
       expect(find.text('Sketch'), findsNothing);
       await _loadSampleAndConvert(tester);
       expect(
-        find.text('Button'),
+        find.text('Sign in'),
         findsOneWidget,
         reason: 'preview is visible next to the canvas',
       );

@@ -153,6 +153,13 @@ Syntax highlighting: `flutter_highlight` is unmaintained (2021, Dart < 3), so th
 
 ## Phase log
 
+### UI refresh (2026-10-13)
+
+Brand theme (light and dark), bottom navigation, Convert button, welcome card leading with the photo
+feature, phone-mockup preview, editor-style code view, grouped Settings, launcher icon. Samples now show
+real labels and convert with the rule-based recognizer. Checked screen by screen on the emulator (release
+APK, light and dark); widget tests cover the first-run flow. Details: DESIGN.md section 11b.
+
 ### P11 Photo input (2026-10-11/12) — working end to end; real-photo study pending (needs people)
 
 Asked for by the user: take a photo of a paper sketch, upload it in the app, convert locally.

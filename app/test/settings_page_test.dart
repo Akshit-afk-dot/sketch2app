@@ -34,7 +34,7 @@ void main() {
     );
     await tester.pump();
     await tester.scrollUntilVisible(find.text('On-device'), 200);
-    expect(tester.getSize(find.text('Layout')).width, greaterThan(40));
+    expect(tester.getSize(find.text('Layout engine')).width, greaterThan(40));
     expect(
       tester.getSize(find.byType(SegmentedButton<String>)).width,
       greaterThan(300),

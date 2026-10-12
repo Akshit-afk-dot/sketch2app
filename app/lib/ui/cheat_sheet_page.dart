@@ -79,7 +79,7 @@ final _entries = <_Entry>[
   _Entry(
     'App bar / bottom nav',
     'Band across the top with a title (photos: a lone arrow in the top-left corner also makes a back '
-    'button); band at the bottom with 3-5 icons',
+        'button); band at the bottom with 3-5 icons',
     (b) {
       b.word(50, 0, 5);
       b.line(0, 26, 180, 26);
@@ -141,14 +141,20 @@ class _PaperTips extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const Card(
     child: Padding(
-      padding: EdgeInsets.all(12),
+      padding: EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 4,
+        spacing: 6,
         children: [
-          Text(
-            'Sketching on paper (camera button)',
-            style: TextStyle(fontWeight: FontWeight.bold),
+          Row(
+            children: [
+              Icon(Icons.photo_camera_outlined, size: 20),
+              SizedBox(width: 8),
+              Text(
+                'Sketching on paper',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+              ),
+            ],
           ),
           Text(
             '• Plain paper works best; ruled notebook lines are removed. Dark pen or marker.',
@@ -188,10 +194,23 @@ class _EntryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 6,
           children: [
+            // On a white "paper" tile like the canvas, so the black ink reads in the dark theme too.
             Expanded(
-              child: CustomPaint(
-                painter: InkThumbnailPainter(b.doc),
-                size: Size.infinite,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: CustomPaint(
+                    painter: InkThumbnailPainter(b.doc),
+                    size: Size.infinite,
+                  ),
+                ),
               ),
             ),
             Text(entry.name, style: Theme.of(context).textTheme.titleSmall),

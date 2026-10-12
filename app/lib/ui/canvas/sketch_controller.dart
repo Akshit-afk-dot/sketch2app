@@ -229,20 +229,22 @@ class SketchController extends ChangeNotifier {
   }
 
   /// Fit all frames (and the photo, in photo mode) into the viewport with a margin.
-  void fitTo(Size viewport) {
+  /// Scales and centres the frames (and photo) inside [viewport] minus [padding]; false if there was
+  /// nothing to fit or no room yet.
+  bool fitTo(Size viewport, {EdgeInsets padding = EdgeInsets.zero}) {
     final boxes = [
       for (final f in _doc.frames) f.box,
       if (photo case final p?) p.bounds,
     ];
-    if (boxes.isEmpty || viewport.isEmpty) return;
-    final all = boxes.reduce((a, b) => a.union(b)).inflate(40);
-    scale = math
-        .min(viewport.width / all.w, viewport.height / all.h)
-        .clamp(0.2, 2.0);
+    final view = padding.deflateSize(viewport);
+    if (boxes.isEmpty || view.isEmpty) return false;
+    final all = boxes.reduce((a, b) => a.union(b)).inflate(24);
+    scale = math.min(view.width / all.w, view.height / all.h).clamp(0.2, 2.0);
     offset = Offset(
-      (viewport.width - all.w * scale) / 2 - all.x * scale,
-      (viewport.height - all.h * scale) / 2 - all.y * scale,
+      padding.left + (view.width - all.w * scale) / 2 - all.x * scale,
+      padding.top + (view.height - all.h * scale) / 2 - all.y * scale,
     );
     notifyListeners();
+    return true;
   }
 }

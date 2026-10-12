@@ -9,6 +9,9 @@ import 'ink_model.dart';
 class SketchBuilder {
   final strokes = <InkStroke>[];
   final frames = <InkFrame>[];
+
+  /// The text each placeholder word stands for, by the word's first stroke id (samples, tests).
+  final labels = <int, String>{};
   var _t = 0;
 
   InkDocument get doc => InkDocument(strokes: strokes, frames: frames);
@@ -65,16 +68,26 @@ class SketchBuilder {
   ]);
 
   /// A handwritten word: one small zigzag scribble per letter, letters ~[size] tall.
-  List<int> word(double x, double y, int letters, {double size = 16}) => [
-    for (var k = 0; k < letters; k++)
-      _add([
-        for (var i = 0; i <= 8; i++)
-          (
-            x + k * size * 0.7 + size * 0.5 * i / 8,
-            y + (i.isEven ? 0 : size) + (i % 4 == 1 ? size * 0.2 : 0),
-          ),
-      ]),
-  ];
+  List<int> word(
+    double x,
+    double y,
+    int letters, {
+    double size = 16,
+    String? text,
+  }) {
+    final ids = [
+      for (var k = 0; k < letters; k++)
+        _add([
+          for (var i = 0; i <= 8; i++)
+            (
+              x + k * size * 0.7 + size * 0.5 * i / 8,
+              y + (i.isEven ? 0 : size) + (i % 4 == 1 ? size * 0.2 : 0),
+            ),
+        ]),
+    ];
+    if (text != null && ids.isNotEmpty) labels[ids.first] = text;
+    return ids;
+  }
 
   void imageBox(double x, double y, double w, double h) {
     rect(x, y, w, h);
@@ -82,13 +95,27 @@ class SketchBuilder {
     line(x + w, y, x, y + h);
   }
 
-  void button(double x, double y, double w, double h, int letters) {
+  void button(
+    double x,
+    double y,
+    double w,
+    double h,
+    int letters, {
+    String? text,
+  }) {
     rect(x, y, w, h);
-    word(x + 12, y + h / 2 - 8, letters);
+    word(x + 12, y + h / 2 - 8, letters, text: text);
   }
 
-  void input(double x, double y, double w, double h, int labelLetters) {
-    word(x, y - 26, labelLetters);
+  void input(
+    double x,
+    double y,
+    double w,
+    double h,
+    int labelLetters, {
+    String? text,
+  }) {
+    word(x, y - 26, labelLetters, text: text);
     rect(x, y, w, h);
   }
 

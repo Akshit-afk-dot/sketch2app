@@ -17,10 +17,14 @@ class SketchCanvas extends StatefulWidget {
     required this.controller,
     this.showOverlay = false,
     this.showPhoto = true,
+    this.fitPadding = EdgeInsets.zero,
   });
 
   final SketchController controller;
   final bool showOverlay;
+
+  /// Room kept free when fitting the sketch to the view (floating toolbar, Convert button).
+  final EdgeInsets fitPadding;
 
   /// Paint the source photo (faded) under ink extracted from it.
   final bool showPhoto;
@@ -36,6 +40,8 @@ class _SketchCanvasState extends State<SketchCanvas> {
   Offset? _lastFocal;
   int _fittedFor = -1;
   Size? _size;
+  Size? _fittedSize;
+  bool _userMoved = false;
 
   SketchController get c => widget.controller;
 
@@ -51,12 +57,19 @@ class _SketchCanvasState extends State<SketchCanvas> {
     super.dispose();
   }
 
-  /// Fit the view on first layout and whenever new content replaced the canvas.
+  /// Fit the view on first layout, whenever new content replaced the canvas, and when the canvas changes
+  /// size (a banner appears, the first frame is laid out small) unless the user has panned or zoomed.
   void _maybeFit() {
     final size = _size;
-    if (size == null || c.fitRequests == _fittedFor) return;
-    _fittedFor = c.fitRequests;
-    WidgetsBinding.instance.addPostFrameCallback((_) => c.fitTo(size));
+    if (size == null) return;
+    final pending = c.fitRequests != _fittedFor;
+    if (!pending && (size == _fittedSize || _userMoved)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !c.fitTo(size, padding: widget.fitPadding)) return;
+      _fittedFor = c.fitRequests;
+      _fittedSize = size;
+      _userMoved = false;
+    });
   }
 
   bool _draws(PointerDownEvent e) => switch (e.kind) {
@@ -103,6 +116,7 @@ class _SketchCanvasState extends State<SketchCanvas> {
     if (_drawingPointer != null) return;
     final pts = _pointers.values.toList();
     final focal = pts.reduce((a, b) => a + b) / pts.length.toDouble();
+    _userMoved = true;
     if (_lastFocal != null) c.pan(focal - _lastFocal!);
     if (pts.length >= 2 &&
         _pinchStartDistance != null &&
@@ -125,6 +139,7 @@ class _SketchCanvasState extends State<SketchCanvas> {
 
   void _signal(PointerSignalEvent e) {
     if (e is PointerScrollEvent) {
+      _userMoved = true;
       c.zoom(math.pow(0.999, e.scrollDelta.dy).toDouble(), e.localPosition);
     }
   }
@@ -252,11 +267,37 @@ class _InkPainter extends CustomPainter {
       ..strokeWidth = 2.6
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    for (final s in c.doc.strokes) {
-      canvas.drawPath(_path(s.points), ink);
+    final paths = [
+      for (final s in c.doc.strokes) _path(s.points),
+      if (c.currentStroke case final cur?) _path(cur),
+    ];
+    // Dark theme: the desk around the white paper is dark, so ink off the paper (an arrow between two
+    // screens) is drawn light there and dark on the paper.
+    final paper = scheme.brightness == Brightness.dark ? _paper() : null;
+    if (paper != null) {
+      canvas
+        ..save()
+        ..clipPath(paper);
     }
-    final cur = c.currentStroke;
-    if (cur != null) canvas.drawPath(_path(cur), ink);
+    for (final p in paths) {
+      canvas.drawPath(p, ink);
+    }
+    if (paper != null) {
+      canvas.restore();
+      final desk = Path.combine(
+        PathOperation.difference,
+        Path()..addRect(paper.getBounds().inflate(1e5)),
+        paper,
+      );
+      canvas
+        ..save()
+        ..clipPath(desk);
+      ink.color = scheme.onSurface;
+      for (final p in paths) {
+        canvas.drawPath(p, ink);
+      }
+      canvas.restore();
+    }
 
     final overlay = c.overlay;
     if (showOverlay && overlay != null) _paintOverlay(canvas, overlay, label);
@@ -298,6 +339,24 @@ class _InkPainter extends CustomPainter {
       );
       canvas.drawCircle(Offset(a.head.$1, a.head.$2), 6 / c.scale, arrowPaint);
     }
+  }
+
+  /// The white areas ink is drawn on: screen frames and an imported photo's page.
+  Path _paper() {
+    final paper = Path();
+    for (final f in c.doc.frames) {
+      final b = f.box;
+      paper.addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(b.x, b.y, b.w, b.h),
+          const Radius.circular(24),
+        ),
+      );
+    }
+    if (c.photo case final p?) {
+      paper.addRect(Rect.fromLTWH(0, 0, p.bounds.w, p.bounds.h));
+    }
+    return paper;
   }
 
   Path _path(List<InkPoint> pts) {
