@@ -71,8 +71,14 @@ class SpecScreenView extends StatelessWidget {
       appBar: appbar == null
           ? null
           : AppBar(
+              // An unlinked back icon goes back, as the drawn arrow means.
+              leading: switch (appbar.leading) {
+                IconNode(name: 'back', go: null) => const BackButton(),
+                final i? => r.build(i),
+                null => null,
+              },
               title: Text(appbar.title),
-              actions: [for (final i in appbar.icons) r.build(i)],
+              actions: [for (final i in appbar.actions) r.build(i)],
             ),
       body: SafeArea(
         child: SingleChildScrollView(

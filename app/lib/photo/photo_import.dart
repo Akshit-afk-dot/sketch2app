@@ -85,7 +85,11 @@ Future<PhotoSketch> importPhoto(Uint8List bytes, {bool ocr = true}) async {
   if (ocr) {
     try {
       words = await log.step('ocr', () => _recognizeText(image, scale));
-      log.info('ocr: ${words.length} words');
+      // The words themselves too (first 40): a shared log then shows what OCR read, not just how much.
+      log.info(
+        'ocr: ${words.length} words: '
+        '${words.take(40).map((w) => '"${w.text}"').join(' ')}',
+      );
     } on Object catch (e) {
       error = '$e'; // labels then come from Digital Ink on the pseudo-strokes
       log.info('ocr unavailable: $e');

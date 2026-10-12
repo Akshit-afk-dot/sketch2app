@@ -38,7 +38,7 @@ only over samples whose gold spec has navigation links.
 | Method | Samples | JSON valid | Schema valid | Tree sim. | Type F1 | Link F1 | Labels | ms/sample |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Rule-based builder (baseline) | 1000 | 1.000 | 1.000 | **0.816** | 0.873 | 0.934 | 0.995 | 0.4 |
-| Rule-based builder, on the LLM rows' samples | 300 | 1.000 | 1.000 | **0.814** | 0.873 | 0.929 | 0.994 | 9.9 |
+| Rule-based builder, on the LLM rows' samples | 300 | 1.000 | 1.000 | **0.814** | 0.873 | 0.929 | 0.994 | 0.6 |
 | Gemma 4 E2B base, 3-shot | pending | | | | | | | |
 | Gemma 4 E2B + LoRA | pending | | | | | | | |
 | Qwen3.5-0.8B + LoRA | 300 | 0.963 | 0.947 | **0.795** | 0.831 | 0.800 | 0.920 | 13939.6 |
@@ -47,8 +47,8 @@ only over samples whose gold spec has navigation links.
 
 | Method | Samples | JSON valid | Schema valid | Tree sim. | Type F1 | Link F1 | Labels | ms/sample |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Rule-based builder (baseline) | 1000 | 1.000 | 1.000 | **0.801** | 0.865 | 0.687 | 0.973 | 0.3 |
-| Rule-based builder, on the LLM rows' samples | 300 | 1.000 | 1.000 | **0.802** | 0.868 | 0.674 | 0.971 | 9.4 |
+| Rule-based builder (baseline) | 1000 | 1.000 | 1.000 | **0.801** | 0.865 | 0.687 | 0.973 | 0.4 |
+| Rule-based builder, on the LLM rows' samples | 300 | 1.000 | 1.000 | **0.802** | 0.868 | 0.674 | 0.971 | 0.6 |
 | Gemma 4 E2B base, 3-shot | pending | | | | | | | |
 | Gemma 4 E2B + LoRA | pending | | | | | | | |
 | Qwen3.5-0.8B + LoRA | 300 | 0.960 | 0.950 | **0.782** | 0.832 | 0.551 | 0.912 | 13433.3 |
@@ -113,7 +113,7 @@ photos: 1,000 test-split sketches (apps never seen in training) rendered as phon
 
 | Input to the layout stage | Tree sim. | Type F1 | Link F1 | Screens correct |
 |---|---:|---:|---:|---:|
-| Perfect elements (layout stage alone) | **0.782** | 0.872 | 0.920 | 1.000 |
+| Perfect elements (layout stage alone) | **0.781** | 0.872 | 0.920 | 1.000 |
 | Photo model output | **0.686** | 0.803 | 0.180 | 0.940 |
 
 ### Real paper sketches (Photo study: target app drawn on paper, scored against its spec)

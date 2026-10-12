@@ -5,6 +5,8 @@
 /// Our own models handle what ML Kit cannot: which strokes are text and which element they label.
 library;
 
+import 'dart:math' as math;
+
 import 'package:google_mlkit_digital_ink_recognition/google_mlkit_digital_ink_recognition.dart'
     as mlkit;
 
@@ -33,25 +35,50 @@ Future<void> readElementTexts(
   ElementList list,
   Map<int, InkStroke> strokes,
 ) async {
+  final unread = <SketchElement>[];
+  var anyRead = false;
   for (final e in list.elements) {
     if (e.type.hasText && (e.textStrokes.isNotEmpty || reader.readsImage)) {
       final text = await reader.read([
         for (final id in e.textStrokes) ?strokes[id],
       ], e.box);
       e.text = text == null ? null : tidyLabel(text);
+      if (text != null) anyRead = true;
+      if (text == null && e.type == ElementType.text) unread.add(e);
+    }
+  }
+  // OCR reads every word in a photo, so a small "text" mark it found no word in is a symbol (an arrow, a
+  // dot), not writing: an icon. Only when OCR read something, so a failed OCR changes nothing; Digital Ink
+  // reads strokes one element at a time and gets no such hint. Small: under 12% of the screen's width
+  // (a back arrow in the photo test was 7%; one written word is wider).
+  if (!reader.readsImage || !anyRead) return;
+  final widths = {for (final f in list.frames) f.id: f.box.w};
+  for (final e in unread) {
+    final u = widths[e.frame];
+    if (u != null && math.max(e.box.w, e.box.h) < 0.12 * u) {
+      e
+        ..type = ElementType.icon
+        ..symbol = true;
     }
   }
 }
 
 /// Hand-lettered labels made into UI text. Sketches are often lettered in capitals, which recognizers
-/// misread in a few typical ways (photo test, 2026-10-12: "EMA|L", "SIGN (N"). Inside a word with
-/// capitals and no lower-case letters, `|`, `l`, an interior `!` and an unpaired bracket are an I. A label
-/// in capitals of 4+ letters then becomes sentence case ("SIGN IN" -> "Sign in"), as real UI text is;
-/// shorter ones (OK, PIN, OTP, list marks like X5) are kept as written.
+/// misread in a few typical ways (photo tests, 2026-10-12: "EMA|L", "SIGN (N", "SALE!|", "BUy"). A bar or
+/// bracket at either end of the label is the side of the box it is written in, and is dropped. Inside a
+/// word with capitals and no lower-case letters, `|`, `l`, an interior `!` and an unpaired bracket are an
+/// I. A label in capitals of 4+ letters (at least two written as capitals; see [_lowerOnlyShape]) then
+/// becomes sentence case ("SIGN IN" -> "Sign in"), as real UI text is; shorter ones (OK, PIN, OTP, list
+/// marks like X5) are kept as written.
 String tidyLabel(String text) {
-  final fixed = text.split(' ').map(_fixCapitalWord).join(' ');
+  final inner = _trimBoxSides(text);
+  if (inner.isEmpty) return text.trim();
+  final fixed = inner.split(' ').map(_fixCapitalWord).join(' ');
   final letters = fixed.replaceAll(RegExp('[^A-Za-z]'), '');
-  if (letters.length < 4 || letters != letters.toUpperCase()) return fixed;
+  final capitals = letters.replaceAll(RegExp('[^A-Z]'), '').length;
+  if (letters.length < 4 || capitals < 2 || letters.contains(_lowerOnlyShape)) {
+    return fixed;
+  }
   final lower = fixed.toLowerCase();
   final first = lower.indexOf(RegExp('[a-z]'));
   return lower.substring(0, first) +
@@ -59,10 +86,32 @@ String tidyLabel(String text) {
       lower.substring(first + 1);
 }
 
+/// Drops `|`, `[`, `]` and unpaired round brackets (with spaces) from both ends of [text].
+String _trimBoxSides(String text) {
+  var t = text.trim();
+  while (t.isNotEmpty) {
+    final first = t[0];
+    final last = t[t.length - 1];
+    final opens = '('.allMatches(t).length;
+    final closes = ')'.allMatches(t).length;
+    if ('|[]'.contains(first) || (first == '(' && opens > closes)) {
+      t = t.substring(1).trimLeft();
+    } else if ('|[]'.contains(last) || (last == ')' && closes > opens)) {
+      t = t.substring(0, t.length - 1).trimRight();
+    } else {
+      break;
+    }
+  }
+  return t;
+}
+
+/// Lower-case letters whose handwritten shape differs from the capital. The others (c o s u v w x y z,
+/// and l, read for I) are written alike in both cases, so OCR picks either for capitals: "BUy" for BUY.
+final _lowerOnlyShape = RegExp('[abd-kmnp-rt]');
+
 String _fixCapitalWord(String w) {
   final letters = w.replaceAll(RegExp('[^A-Za-z]'), '');
-  if (!letters.contains(RegExp('[A-Z]')) ||
-      letters.contains(RegExp('[a-km-z]'))) {
+  if (!letters.contains(RegExp('[A-Z]')) || letters.contains(_lowerOnlyShape)) {
     return w;
   }
   bool isLetter(int i) =>

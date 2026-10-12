@@ -71,14 +71,15 @@ final _entries = <_Entry>[
     b.imageBox(10, 10, 60, 60);
     b.word(85, 30, 4);
   }),
-  _Entry('List', 'Draw one item, write "xN" beside it', (b) {
+  _Entry('List', 'Draw one item, write "xN" beside or just under it', (b) {
     b.rect(0, 0, 130, 50);
     b.word(10, 16, 4);
     b.word(145, 16, 2, size: 14);
   }),
   _Entry(
     'App bar / bottom nav',
-    'Band across the top with a title; band at the bottom with 3-5 icons',
+    'Band across the top with a title (photos: a lone arrow in the top-left corner also makes a back '
+    'button); band at the bottom with 3-5 icons',
     (b) {
       b.word(50, 0, 5);
       b.line(0, 26, 180, 26);

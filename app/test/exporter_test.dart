@@ -7,7 +7,7 @@ import 'package:sketch2app/export/screen_codegen.dart';
 import 'package:sketch2app/spec/spec.dart';
 
 import '../tool/gen.dart' as gen;
-import 'renderer_test.dart' show edgeCaseSpec;
+import 'renderer_test.dart' show appBarIconsSpec, edgeCaseSpec;
 
 AppSpec _example(String stem) => parseSpecString(
   File('../spec/examples/$stem.json').readAsStringSync(),
@@ -134,5 +134,17 @@ void main() {
     ); // SketchRow lives there
     expect(screen, contains('obscureText: true'));
     expect(screen, isNot(contains('maxLines')));
+  });
+
+  test('a back or menu icon listed first leads the app bar', () {
+    final spec = parseSpecString(appBarIconsSpec).spec!;
+    final files = exportProject(spec);
+    final list = files['lib/screens/list_screen.dart']!;
+    expect(list, contains('leading: const BackButton()'));
+    expect(list, isNot(contains('Icons.arrow_back')));
+    expect(list, contains('Icons.more_vert'));
+    final home = files['lib/screens/home_screen.dart']!;
+    expect(home, contains('leading: IconButton('));
+    expect(home, contains('Icons.menu'));
   });
 }

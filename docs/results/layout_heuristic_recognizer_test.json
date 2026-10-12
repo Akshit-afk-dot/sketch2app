@@ -1,7 +1,7 @@
 {
  "json_valid": 1.0,
  "schema_valid": 1.0,
- "tree_similarity": 0.8014208852074005,
+ "tree_similarity": 0.8013628158258017,
  "type_f1": 0.8650784921786951,
  "link_f1": 0.6872739712394885,
  "n_link_f1": 290,
@@ -11,9 +11,10 @@
   "method": "heuristic",
   "name": "heuristic",
   "input": "recognizer",
+  "data": "synth",
   "split": "test",
   "samples": 1000,
-  "ms_per_sample_median": 0.307,
-  "date": "2026-10-10"
+  "ms_per_sample_median": 0.417,
+  "date": "2026-10-12"
  }
 }

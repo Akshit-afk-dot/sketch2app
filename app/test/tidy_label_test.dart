@@ -11,6 +11,27 @@ void main() {
     expect(tidyLabel('L!ST'), 'List');
   });
 
+  test(
+    'capitals OCR read in lower case (same shape) still count as capitals',
+    () {
+      // OCR of the photographed BUY NOW button.
+      expect(tidyLabel('BUy No'), 'Buy no');
+      expect(tidyLabel('SALE!|'), 'Sale!');
+      expect(tidyLabel('You'), 'You', reason: 'one capital: a normal word');
+      expect(tidyLabel('Show more'), 'Show more');
+      expect(tidyLabel('Sync now'), 'Sync now');
+    },
+  );
+
+  test('a box side read as a bar or bracket at either end is dropped', () {
+    // OCR of the photographed SALE! button: the button's left side came first.
+    expect(tidyLabel('|SALE!'), 'Sale!');
+    expect(tidyLabel('[ BUY NOW |'), 'Buy now');
+    expect(tidyLabel('(LOG IN'), 'Log in');
+    expect(tidyLabel('SIGN (N'), 'Sign in', reason: 'not at an end: an I');
+    expect(tidyLabel('|'), '|');
+  });
+
   test('ordinary text, acronyms, list marks and real brackets are kept', () {
     expect(tidyLabel('Sign in'), 'Sign in');
     expect(tidyLabel('Forgot password?'), 'Forgot password?');

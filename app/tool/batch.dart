@@ -45,13 +45,15 @@ void main(List<String> args) {
       RegExp(r'\.pgm$'),
       '.json',
     );
-    final sw = Stopwatch()..start();
+    // Timed from after the file is read: reading a just-written file can take ~10 ms when a virus
+    // scanner checks it, which swamped the 0.4 ms layout itself (2026-10-12).
+    final Stopwatch sw;
     String result;
     try {
       if (args[0] == 'vectorize') {
-        final r = vectorize(
-          GrayImage.fromPgm(f.readAsBytesSync()).fitWithin(photoLongSide),
-        );
+        final bytes = f.readAsBytesSync();
+        sw = Stopwatch()..start();
+        final r = vectorize(GrayImage.fromPgm(bytes).fitWithin(photoLongSide));
         result = jsonEncode({
           'ink': r.ink.toJson(),
           'page': r.page.toJson(),
@@ -64,7 +66,9 @@ void main(List<String> args) {
         File('${out.path}/$name').writeAsStringSync(result);
         continue;
       }
-      final json = jsonDecode(f.readAsStringSync()) as Map<String, Object?>;
+      final text = f.readAsStringSync();
+      sw = Stopwatch()..start();
+      final json = jsonDecode(text) as Map<String, Object?>;
       result = switch (args[0]) {
         'recognize' => jsonEncode(
           const HeuristicRecognizer()

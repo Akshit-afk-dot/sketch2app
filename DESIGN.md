@@ -99,7 +99,7 @@ Renderer (`spec_renderer.dart`) and exporter (`screen_codegen.dart`) implement e
 | Spec | Widget |
 |---|---|
 | screen | `Scaffold(appBar?, body: SafeArea(SingleChildScrollView(padding 16, child: body)), bottomNavigationBar?, floatingActionButton?)` |
-| appbar | `AppBar(title: Text, actions: [IconButton...])` |
+| appbar | `AppBar(leading: IconButton, title: Text, actions: [IconButton...])`; `leading` only when the first icon is `back` or `menu` (Material convention) |
 | bottomnav | `NavigationBar` (selected = item whose `go` is this screen), tap -> `goTo(replace: true)` |
 | fab | `FloatingActionButton(child: Icon)` |
 | col | `Column(stretch, spacing 12)` |
@@ -272,6 +272,19 @@ Users can photograph a sketch drawn on paper; the app converts it on the device 
   crashes, the next launch switches to the rule-based recognizer automatically and says so. Lesson: test
   the release APK, not only `flutter run`; `scripts/build_apk.ps1 -Abi x86_64` builds one for the
   laptop's emulator.
+
+- Hand-sketch conventions, found photographing real sketches (2026-10-12). (1) A list mark written just
+  under an item, in the gap before the next row, counts like one beside it (the legend and synthetic data
+  put it beside). Allowing any overlap with the gap stole marks centred between two text lines; only a
+  mark wholly in the gap counts: 3 of 1000 synthetic test layouts change, tree similarity 0.8159 -> 0.8158.
+  (2) A small "text" mark photo OCR found no word in is a drawn symbol, retyped as an icon; such symbols
+  in the top corners of a screen with no app bar imply one (left: back, right: more), and a back icon
+  listed first is drawn as the bar's leading button (an unlinked one pops the screen). Applied to every
+  top-corner icon it cost 0.037 tree similarity: RICO-derived screens keep icon + title header rows in
+  the body (229 of 1440 test screens), so it is limited to OCR-confirmed symbols. (3) Labels are tidied
+  for hand lettering: box sides read as `|`/`[` at the ends dropped, capital-word misreads (`|`, `l`,
+  `(` for I; `y`, `u`, ... in lower case) fixed, labels in capitals put in sentence case. Measured on two
+  photos only: the Photo study is the real test.
 
 ## 12. Rejected alternatives (running list)
 

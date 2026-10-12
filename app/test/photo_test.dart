@@ -105,6 +105,43 @@ void main() {
     expect(list.elements.single.text, 'Sign in');
   });
 
+  test('a small "text" mark OCR found no word in becomes an icon', () async {
+    SketchElement el(int id, ElementType t, Box b) =>
+        SketchElement(id: id, type: t, box: b, frame: 0, textStrokes: [id]);
+    // Photo test 2026-10-12: a back arrow (7% of the screen width) was classed as text.
+    final list = ElementList(
+      frames: [const InkFrame(0, Box(0, 0, 430, 720))],
+      elements: [
+        el(0, ElementType.text, const Box(30, 30, 32, 29)),
+        el(1, ElementType.btn, const Box(60, 600, 300, 100)),
+        el(2, ElementType.text, const Box(60, 300, 200, 40)),
+      ],
+      arrows: [],
+    );
+    final strokes = {
+      0: _stroke(30, 30, 32, 29),
+      1: _stroke(90, 630, 200, 40),
+      2: _stroke(60, 300, 200, 40),
+    };
+    const reader = PhotoTextReader([OcrWord('SALE', Box(100, 630, 150, 40))]);
+    await readElementTexts(reader, list, strokes);
+    expect(list.elements.map((e) => e.type), [
+      ElementType.icon, // small, unread: a symbol
+      ElementType.btn,
+      ElementType
+          .text, // unread but wide: illegible writing keeps its placeholder
+    ]);
+    expect(list.elements[1].text, 'Sale');
+    expect(list.elements.map((e) => e.symbol), [true, false, false]);
+
+    // OCR read nothing at all (failed, or a page without words): nothing is reclassified.
+    list.elements[0]
+      ..type = ElementType.text
+      ..symbol = false;
+    await readElementTexts(const PhotoTextReader([]), list, strokes);
+    expect(list.elements[0].type, ElementType.text);
+  });
+
   test('FirstWorkingRecognizer falls through to the next option', () async {
     final chain = FirstWorkingRecognizer([
       _Failing(),

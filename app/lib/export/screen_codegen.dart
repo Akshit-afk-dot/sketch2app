@@ -221,11 +221,19 @@ class ScreenCodegen {
               'AppBar',
               constCapable: false, // AppBar has no const constructor
               named: [
+                if (appbar.leading case final i?)
+                  (
+                    'leading',
+                    // An unlinked back icon goes back (matches the preview).
+                    i.name == 'back' && i.go == null
+                        ? Call('BackButton')
+                        : node(i),
+                  ),
                 ('title', _text(appbar.title)),
-                if (appbar.icons.isNotEmpty)
+                if (appbar.actions.isNotEmpty)
                   (
                     'actions',
-                    ListCode([for (final i in appbar.icons) node(i)]),
+                    ListCode([for (final i in appbar.actions) node(i)]),
                   ),
               ],
             ),

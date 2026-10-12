@@ -191,7 +191,7 @@ class _FrameLayout {
   AppBarSpec? _appbar() {
     final bars = elements.where((e) => e.type == ElementType.appbar).toList()
       ..sort((a, b) => a.box.y.compareTo(b.box.y));
-    if (bars.isEmpty) return null;
+    if (bars.isEmpty) return _impliedAppbar();
     final bar = bars.first;
     consumed.add(bar.id);
     final band = Box.fromLTRB(
@@ -217,6 +217,46 @@ class _FrameLayout {
       }
     }
     return AppBarSpec(_clean(bar.text) ?? ids.title, icons: icons);
+  }
+
+  /// No app bar drawn, but drawn symbols in the top corners of the screen (a back arrow, dots; see
+  /// [SketchElement.symbol]): the Material convention is an app bar with the navigation icon at the start
+  /// (back) and actions at the end (more). A text between them is the title. Photo test, 2026-10-12.
+  /// Only symbols: applied to every top-corner icon, it turned the icon + title rows that RICO-derived
+  /// screens keep in the body into app bars (229 of 1440 synthetic test screens; tree similarity
+  /// 0.815 -> 0.779).
+  AppBarSpec? _impliedAppbar() {
+    final band = Box.fromLTRB(
+      frame.box.x,
+      frame.box.y,
+      frame.box.right,
+      frame.box.y + 0.1 * h,
+    );
+    bool topLevel(SketchElement e) => _parentCard(e, elements) == null;
+    final corners =
+        _inside(band, const {ElementType.icon})
+            .where(
+              (e) =>
+                  e.symbol &&
+                  topLevel(e) &&
+                  (e.box.cx < frame.box.x + 0.25 * u ||
+                      e.box.cx > frame.box.right - 0.25 * u),
+            )
+            .toList()
+          ..sort((a, b) => a.box.x.compareTo(b.box.x));
+    if (corners.isEmpty) return null;
+    final title = _inside(band, const {
+      ElementType.text,
+      ElementType.heading,
+    }).where((e) => topLevel(e) && _clean(e.text) != null).firstOrNull;
+    consumed.addAll([...corners, ?title].map((e) => e.id));
+    return AppBarSpec(
+      _clean(title?.text) ?? ids.title,
+      icons: [
+        for (final e in corners.take(4))
+          IconNode(e.box.cx < frame.box.cx ? 'back' : 'more', go: go[e.id]),
+      ],
+    );
   }
 
   BottomNavSpec? _bottomnav() {
@@ -344,7 +384,10 @@ class _FrameLayout {
       }
       var node = _rowNode(row, body);
       if (node == null) continue;
-      final mark = _markFor(row, marks);
+      final nextTop = r + 1 < rows.length
+          ? rows[r + 1].map((e) => e.box.y).reduce(math.min)
+          : double.infinity;
+      final mark = _markFor(row, marks, nextTop);
       if (mark != null) {
         marks.remove(mark);
         if (!_containsRepeat(node)) node = ListNode(_repeatCount(mark)!, node);
@@ -361,12 +404,28 @@ class _FrameLayout {
     return overlap > 0.5 * math.min(e.box.h, bottom - top);
   }
 
-  /// The `xN` mark written beside this row (to its right, vertically within the row).
-  SketchElement? _markFor(List<SketchElement> row, List<SketchElement> marks) {
+  /// The `xN` mark written beside this row (to its right, vertically within the row), else one written
+  /// just under its right half, in the gap before the next row ([nextTop]). The legend and the synthetic
+  /// data put marks beside the item; people also write them below it (photo test, 2026-10-12).
+  SketchElement? _markFor(
+    List<SketchElement> row,
+    List<SketchElement> marks,
+    double nextTop,
+  ) {
     final top = row.map((r) => r.box.y).reduce(math.min);
     final bottom = row.map((r) => r.box.bottom).reduce(math.max);
+    final left = row.map((r) => r.box.x).reduce(math.min);
+    final right = row.map((r) => r.box.right).reduce(math.max);
     for (final m in marks) {
       if (m.box.cy >= top - 0.03 * u && m.box.cy <= bottom + 0.03 * u) return m;
+    }
+    for (final m in marks) {
+      if (m.box.y >= bottom &&
+          m.box.y <= bottom + 0.12 * u &&
+          m.box.bottom <= nextTop &&
+          m.box.cx >= (left + right) / 2) {
+        return m;
+      }
     }
     return null;
   }

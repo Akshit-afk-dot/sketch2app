@@ -86,6 +86,12 @@ class SketchElement {
   String? text;
   double score;
 
+  /// Set by the handwriting stage: a small mark that photo OCR found no word in, so a drawn symbol (a
+  /// back arrow, dots) retyped as an icon. App-side only (not in the elements JSON): the layout turns such
+  /// symbols in the top corners into an app bar, a convention of hand sketches that RICO-derived screens
+  /// do not follow (there an icon + title row at the top stays a body row).
+  bool symbol = false;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'type': type.json,

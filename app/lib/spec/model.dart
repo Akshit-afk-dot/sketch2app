@@ -239,6 +239,15 @@ class AppBarSpec {
   const AppBarSpec(this.title, {this.icons = const []});
   final String title;
   final List<IconNode> icons;
+
+  /// A back or menu icon listed first is the navigation button at the start of the bar (Material
+  /// convention); every other icon is an action at the end. Renderer and exporter both use this split.
+  IconNode? get leading =>
+      icons.isNotEmpty && _navIcons.contains(icons.first.name)
+      ? icons.first
+      : null;
+  List<IconNode> get actions => leading == null ? icons : icons.sublist(1);
+  static const _navIcons = {'back', 'menu'};
   Map<String, Object?> toJson() => {
     't': 'appbar',
     'title': title,

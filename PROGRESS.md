@@ -182,6 +182,12 @@ Asked for by the user: take a photo of a paper sketch, upload it in the app, con
   capital-letter OCR misreads ("EMA|L" -> "Email"), Settings layout selector squeezing its title, and the
   app now opens Preview after a photo import. Emulator result for the user's login photo: image, Email,
   Password (secure), Sign in; learned photo model, ~1.5 s from photo to preview.
+- Second real photo (BUY NOW card x3, SALE! button, back arrow; 2026-10-12): was "Text", one card, "Isale!".
+  Fixed: list marks under an item, drawn top-corner symbols imply an app bar with a back button, box sides
+  and same-shape lower-case letters in OCR labels. Emulator result: app bar with back, 3 cards (image +
+  "Buy no": OCR reads NOW as "No" where the W touches the box), "Sale!". The three dots (more) are still
+  lost: the photo model classes tiny dots as stray marks. Layout timings now exclude file reads (a virus
+  scanner made them ~10 ms instead of 0.4 ms).
 - Next: Photo study with classmates (Needs you 3); on-device latency; re-run the ink-mode layout and
   end-to-end rows on an idle laptop (arrow rule changed; multi-line rule changed; latency figures).
 

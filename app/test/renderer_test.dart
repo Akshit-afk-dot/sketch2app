@@ -131,6 +131,23 @@ void main() {
     }
   });
 
+  testWidgets('a back or menu icon listed first leads the app bar', (
+    tester,
+  ) async {
+    await _pumpPreview(tester, parseSpecString(appBarIconsSpec).spec!);
+    final home = tester.widget<AppBar>(find.byType(AppBar));
+    expect(home.leading, isA<IconButton>());
+    expect(home.actions, hasLength(1)); // search
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Items'), findsOneWidget);
+    expect(find.byIcon(Icons.more_vert), findsOneWidget);
+    // The drawn back arrow (no link) goes back.
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Open'), findsOneWidget);
+  });
+
   testWidgets(
     'secure multiline input and a 15-item row render without errors',
     (tester) async {
@@ -141,6 +158,11 @@ void main() {
     },
   );
 }
+
+/// App bars whose first icon is navigation: menu (linked) on the home screen, an unlinked back arrow
+/// on the list screen (implied from corner marks in a photographed sketch, 2026-10-12).
+const appBarIconsSpec =
+    r'{"v":1,"screens":[{"id":"home","title":"Home","appbar":{"t":"appbar","title":"Home","icons":[{"t":"icon","name":"menu","go":"list"},{"t":"icon","name":"search"}]},"body":{"t":"col","c":[{"t":"btn","label":"Open","go":"list"}]}},{"id":"list","title":"List","appbar":{"t":"appbar","title":"List","icons":[{"t":"icon","name":"back"},{"t":"icon","name":"more"}]},"body":{"t":"col","c":[{"t":"text","v":"Items"}]}}]}';
 
 /// Regression spec from the end-to-end run: a secure field also marked multiline (Flutter asserts on
 /// obscured multi-line text) and a 15-item row (fixed-width icons alone overflow a phone).

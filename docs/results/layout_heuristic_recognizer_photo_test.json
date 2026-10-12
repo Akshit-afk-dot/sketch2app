@@ -1,7 +1,7 @@
 {
  "json_valid": 1.0,
  "schema_valid": 1.0,
- "tree_similarity": 0.6864367337292564,
+ "tree_similarity": 0.6863965327242312,
  "type_f1": 0.8028092242568361,
  "link_f1": 0.18010418371243112,
  "n_link_f1": 291,
@@ -14,7 +14,7 @@
   "data": "synth",
   "split": "test",
   "samples": 995,
-  "ms_per_sample_median": 9.068,
+  "ms_per_sample_median": 0.378,
   "date": "2026-10-12"
  }
 }
