@@ -104,8 +104,9 @@ Adapters on all linear layers give the most capacity per parameter; lr 2e-4 is t
 stopping on validation tree similarity selects the checkpoint by the metric we report.
 
 **21. What is QLoRA / quantization here?**
-QLoRA trains LoRA adapters on top of a 4-bit (NF4) frozen base, so a 16 GB T4 can fine-tune Gemma 4 E2B.
-On the phone, LiteRT-LM runs the merged model with low-bit weights; the stock E2B bundle mixes 2/4/8-bit.
+QLoRA trains LoRA adapters on top of a 4-bit (NF4) frozen base, so a free 16 GB T4 can fine-tune Gemma 4 E4B
+(8B stored parameters) and a 4 GB laptop GPU can fine-tune Qwen3.5-0.8B. On the phone, LiteRT-LM runs the
+merged model with low-bit weights (the stock E4B bundle is 3.0-3.7 GB).
 
 **22. Why is training input deliberately noisy?**
 At test time the input comes from the recognizer and handwriting reader, which make mistakes. We measure the
@@ -117,9 +118,12 @@ Validate -> repair (strip prose, close truncated JSON, remove trailing commas, d
 one-option radios, drop dangling links) -> retry at temperature 0 -> rule-based layout (`repair.dart`,
 `llm_layout.dart`). With llama.cpp in LAN mode, decoding is grammar-constrained to the JSON Schema.
 
-**24. Why Gemma 4 E2B, and why Qwen3.5-0.8B as fallback?**
-E2B has ~2B effective parameters with per-layer embeddings, runs on LiteRT-LM on phones, and is Apache-2.0.
-Qwen3.5-0.8B is ~3x smaller for weak devices; both are supported by LiteRT-LM via flutter_edge_ai.
+**24. Why Gemma 4 E4B, and why Qwen3.5-0.8B as well?**
+The fine-tuned 0.8B model did not beat the rules on synthetic data, so the second run uses the larger
+Gemma: E4B has ~4B effective parameters (8B stored, with per-layer embeddings), runs on LiteRT-LM on phones,
+and is Apache-2.0. The cost is size and speed: a ~5 GB GGUF on the laptop (split between its 4 GB GPU and
+the CPU) and a 3-4 GB model on the phone (8 GB RAM phones). Qwen3.5-0.8B is the small model that trains on
+the laptop itself; both run in LiteRT-LM via flutter_edge_ai.
 
 ## Evaluation
 
@@ -191,6 +195,6 @@ On synthetic data, measured on the same 300 samples, Qwen3.5-0.8B + LoRA reaches
 against 0.802 for the rules (recognizer input), and 95% of its outputs are schema-valid. That data is laid
 out by our own generator, which the rules were written to invert, so it is the rules' home ground. The
 model's value is on what the rules never saw: real people's sketches (Collect mode, Photo study), where
-rules break on unusual layouts. Those numbers decide it, and Gemma 4 E2B (2.5x larger) is still to be
-measured. Meanwhile the app ships rules as the default and the LLM as an option, with validation, repair,
+rules break on unusual layouts. Those numbers decide it, and Gemma 4 E4B (about 5x more effective
+parameters) is still to be measured. Meanwhile the app ships rules as the default and the LLM as an option, with validation, repair,
 retry and the rules as fallback, so a weaker model never costs the user a result.

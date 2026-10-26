@@ -1,4 +1,4 @@
-/// On-device layout model: the fine-tuned Gemma 4 E2B (or Qwen3.5-0.8B) `.litertlm` run by LiteRT-LM
+/// On-device layout model: the fine-tuned Gemma 4 E4B (or Qwen3.5-0.8B) `.litertlm` run by LiteRT-LM
 /// through flutter_edge_ai, the Flutter path Google's LiteRT-LM docs point to.
 ///
 /// The model file is not bundled in the APK (it is ~1-2.6 GB); it is pushed once to the app's external

@@ -39,8 +39,8 @@ only over samples whose gold spec has navigation links.
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Rule-based builder (baseline) | 1000 | 1.000 | 1.000 | **0.816** | 0.873 | 0.934 | 0.995 | 0.4 |
 | Rule-based builder, on the LLM rows' samples | 300 | 1.000 | 1.000 | **0.814** | 0.873 | 0.929 | 0.994 | 0.6 |
-| Gemma 4 E2B base, 3-shot | pending | | | | | | | |
-| Gemma 4 E2B + LoRA | pending | | | | | | | |
+| Gemma 4 E4B base, 3-shot | pending | | | | | | | |
+| Gemma 4 E4B + LoRA | pending | | | | | | | |
 | Qwen3.5-0.8B + LoRA | 300 | 0.963 | 0.947 | **0.795** | 0.831 | 0.800 | 0.920 | 13939.6 |
 
 ### Input: trained recognizer output (realistic errors)
@@ -49,8 +49,8 @@ only over samples whose gold spec has navigation links.
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Rule-based builder (baseline) | 1000 | 1.000 | 1.000 | **0.801** | 0.865 | 0.687 | 0.973 | 0.4 |
 | Rule-based builder, on the LLM rows' samples | 300 | 1.000 | 1.000 | **0.802** | 0.868 | 0.674 | 0.971 | 0.6 |
-| Gemma 4 E2B base, 3-shot | pending | | | | | | | |
-| Gemma 4 E2B + LoRA | pending | | | | | | | |
+| Gemma 4 E4B base, 3-shot | pending | | | | | | | |
+| Gemma 4 E4B + LoRA | pending | | | | | | | |
 | Qwen3.5-0.8B + LoRA | 300 | 0.960 | 0.950 | **0.782** | 0.832 | 0.551 | 0.912 | 13433.3 |
 
 ### Input: trained recognizer output on real sketches (held-out participants)
@@ -58,8 +58,8 @@ only over samples whose gold spec has navigation links.
 | Method | Samples | JSON valid | Schema valid | Tree sim. | Type F1 | Link F1 | Labels | ms/sample |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Rule-based builder (baseline) | pending | | | | | | | |
-| Gemma 4 E2B base, 3-shot | pending | | | | | | | |
-| Gemma 4 E2B + LoRA | pending | | | | | | | |
+| Gemma 4 E4B base, 3-shot | pending | | | | | | | |
+| Gemma 4 E4B + LoRA | pending | | | | | | | |
 | Qwen3.5-0.8B + LoRA | pending | | | | | | | |
 
 ## 3. Spec format and export
@@ -79,8 +79,8 @@ matched elements): ML Kit only runs on Android, so its accuracy and latency are 
 | Layout | Sketches | Spec valid | Rendered | Exports passing analyze | Recognizer ms | Layout ms |
 |---|---:|---:|---:|---:|---:|---:|
 | Rule-based builder (baseline) | 200 | 1.000 | **1.000** | 20/20 | 52.3 | 10.3 |
-| Gemma 4 E2B base, 3-shot | pending | | | | | |
-| Gemma 4 E2B + LoRA | pending | | | | | |
+| Gemma 4 E4B base, 3-shot | pending | | | | | |
+| Gemma 4 E4B + LoRA | pending | | | | | |
 | Qwen3.5-0.8B + LoRA | 200 | 0.960 | **0.960** | 20/20 | 52.3 | 13433.3 |
 
 | Measure | Value |

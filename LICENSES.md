@@ -8,6 +8,8 @@ Only entries that were checked against the source are listed; "verified" gives t
 |---|---|---|
 | Gemma 4 E2B (`google/gemma-4-E2B-it`, base `google/gemma-4-E2B`) | Apache-2.0, ungated | 2026-10-10, Hugging Face API `cardData.license` |
 | Gemma 4 E2B LiteRT-LM bundle (`litert-community/gemma-4-E2B-it-litert-lm`) | Apache-2.0 | 2026-10-10, Hugging Face API |
+| Gemma 4 E4B (`google/gemma-4-E4B-it`; Unsloth mirror `unsloth/gemma-4-E4B-it`) | Apache-2.0, ungated | 2026-10-27, Hugging Face API `cardData.license` |
+| Gemma 4 E4B LiteRT-LM bundle (`litert-community/gemma-4-E4B-it-litert-lm`) | Apache-2.0 | 2026-10-27, Hugging Face API |
 | Qwen3.5-0.8B (`Qwen/Qwen3.5-0.8B`, base `Qwen/Qwen3.5-0.8B-Base`) | Apache-2.0 (LICENSE file in repo), ungated | 2026-10-10, Hugging Face API |
 
 Fine-tuned adapters and merged models derived from these keep the Apache-2.0 terms (notice + licence text

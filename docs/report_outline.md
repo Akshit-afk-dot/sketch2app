@@ -39,7 +39,7 @@ docs/results.md and docs/data_report.md (script-generated).
 ## 6. Layout model (5 pages) — DESIGN.md §9, ml/s2a/layout/, notebooks/layout_sft.ipynb
 - Prompt format; SFT data with measured noise; LoRA/QLoRA setup; early stopping on tree similarity.
 - Inference policy (validate, repair, retry, fallback); constrained decoding in LAN mode.
-- Results: rule-based vs base few-shot vs fine-tuned Gemma 4 E2B vs fine-tuned Qwen3.5-0.8B, on gold
+- Results: rule-based vs base few-shot vs fine-tuned Gemma 4 E4B vs fine-tuned Qwen3.5-0.8B, on gold
   element lists and on real recognizer output; validity, tree similarity, type/link F1, latency.
 - Ablation: noise augmentation on/off; spec vs direct Dart (tokens, latency).
 

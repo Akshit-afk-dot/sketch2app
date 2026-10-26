@@ -10,7 +10,7 @@ ink strokes (finger / stylus) ────────────────�
                                                                   ▼
 strokes ──► stroke recognizer (our transformer, ONNX) ──► elements + arrows
             ML Kit handwriting / OCR (on-device)       ──► labels
-elements ──► layout model (fine-tuned Gemma 4 E2B / Qwen3.5-0.8B, or rules) ──► UI spec JSON
+elements ──► layout model (fine-tuned Gemma 4 E4B / Qwen3.5-0.8B, or rules) ──► UI spec JSON
 UI spec ──► live preview (Flutter interpreter)   UI spec ──► exported Flutter project (zip)
 ```
 
@@ -81,7 +81,10 @@ $PY -m s2a.layout.recognized --split test
 $PY -m s2a.layout.sft_data            # SFT data + bundle for the notebook
 $PY -m s2a.layout.evaluate --method heuristic --input gold --split test
 $PY -m s2a.layout.evaluate --method heuristic --input recognizer --split test
-# Layout model: notebooks/layout_sft.ipynb on Colab/Kaggle with the bundle, or locally on a 4 GB GPU:
+# Layout model, Gemma 4 E4B: notebooks/layout_sft.ipynb on Kaggle (or Colab) with the bundle; the notebook
+# explains the steps. Then, with the downloaded results zip:
+$PY -m s2a.layout.import_run sketch2app_llm_results_gemma-4-E4B.zip --name gemma4_e4b   # scores + results.md
+# Qwen3.5-0.8B fits the 4 GB laptop GPU:
 $PY -m s2a.layout.train_local --name qwen35-0.8b-lora-v1 --examples 4000 --epochs 2   # ~6 h on an RTX 3050 Ti
 $PY -m s2a.layout.evaluate --method predictions --input gold --name finetuned_qwen \
     --pred $S2A_DATA_ROOT/runs/layout/qwen35-0.8b-lora-v1/predictions_gold.jsonl     # and --input recognizer

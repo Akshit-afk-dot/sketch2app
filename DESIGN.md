@@ -13,7 +13,7 @@ ink strokes (x,y,t) ────────────────────
                               (own model; heuristic fallback)
 text groups ──► ML Kit Digital Ink (drawn) / ML Kit OCR on the photo ──► labels
 elements + labels + arrows ──► layout model ──► UI spec JSON ──► validate/repair
-                              (fine-tuned Gemma 4 E2B / Qwen3.5-0.8B; heuristic fallback)
+                              (fine-tuned Gemma 4 E4B / Qwen3.5-0.8B; heuristic fallback)
 UI spec ──► renderer (live preview)       UI spec ──► exporter (Flutter project zip)
 ```
 
@@ -191,6 +191,17 @@ frame width so zoom does not matter. Key feature: enclosed area / bbox area is p
   Schema, so syntax errors and unknown node types cannot occur.
 - **On-device:** fine-tuned model -> merged -> `litert-torch export_hf` -> `.litertlm`, run by LiteRT-LM via
   `flutter_edge_ai` (Android 11+, arm64). Not bundled in the APK (GBs); pushed once with adb.
+- **Gemma 4 E4B instead of E2B (decided 2026-10-27).** The larger Gemma: 4B effective, 8.0B stored
+  parameters (per-layer embeddings; Hugging Face API), Apache-2.0. It cannot be fine-tuned on the 4 GB
+  laptop GPU, so the notebook runs QLoRA on a free Kaggle/Colab T4: batch 2 x accumulation 8 (halved
+  automatically on out-of-memory), a checkpoint every 100 steps plus the early-stopping state, so a
+  disconnect or Kaggle's 12-hour limit costs only the steps since the last checkpoint. Same 4,000
+  examples, LoRA settings and early stopping as the Qwen run, scored on the same 300 test samples
+  (`s2a.layout.import_run`). Running it: the q4_k_m GGUF is about 5 GB (per-layer embeddings stay at
+  higher precision), more than the laptop's 4 GB GPU, so LAN mode splits layers between GPU and CPU
+  (`--gpu-layers`); the stock E4B `.litertlm` is 3.0-3.7 GB (E2B: 2.0-2.6 GB), so on-device it needs a
+  phone with about 8 GB of RAM. The large exports are built in /tmp (the merged 16-bit model is about
+  16 GB) and only the final files are kept. Rules stay the default until real-sketch numbers say otherwise.
 
 ## 10. Collect mode (P5)
 

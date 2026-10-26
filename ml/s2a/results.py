@@ -56,8 +56,8 @@ def recognizer_rows(split: str, data: str = "synth") -> list[str]:
 LAYOUT_METHODS = (
     ("heuristic", "Rule-based builder (baseline)"),
     ("heuristic_llmsubset", "Rule-based builder, on the LLM rows' samples"),
-    ("fewshot_gemma", "Gemma 4 E2B base, 3-shot"),
-    ("finetuned_gemma", "Gemma 4 E2B + LoRA"),
+    ("fewshot_gemma4_e4b", "Gemma 4 E4B base, 3-shot"),
+    ("finetuned_gemma4_e4b", "Gemma 4 E4B + LoRA"),
     ("finetuned_qwen", "Qwen3.5-0.8B + LoRA"),
 )
 

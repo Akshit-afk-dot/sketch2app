@@ -68,6 +68,53 @@ def run_heuristic(inputs: dict[str, dict[str, Any]]) -> tuple[dict[str, str], di
     return outs, {k.removesuffix(".json"): v / 1000 for k, v in timings.items()}
 
 
+def evaluate_layout(
+    method: str,
+    inp: str = "gold",
+    data: str = "synth",
+    split: str = "test",
+    pred: Path | None = None,
+    name: str | None = None,
+    only_ids: Path | None = None,
+) -> tuple[Path, dict[str, Any]]:
+    """Scores one layout method on one eval set; writes and returns the results JSON (path, summary)."""
+    base = eval_root(data) / split
+    inputs = load_inputs(base, inp)
+    if only_ids:  # e.g. the rule-based baseline on exactly the samples an LLM run covered
+        keep = {r["id"] for r in map(json.loads, only_ids.open(encoding="utf-8"))}
+        inputs = {k: v for k, v in inputs.items() if k in keep}
+    golds = gold_specs(base)
+    ms: dict[str, float] = {}
+    if method == "heuristic":
+        outputs, ms = run_heuristic(inputs)
+    else:
+        if pred is None:
+            raise ValueError("method=predictions needs a predictions file")
+        records = [json.loads(line) for line in pred.open(encoding="utf-8") if line.strip()]
+        outputs = {r["id"]: r["output"] for r in records}
+        ms = {r["id"]: r.get("ms", float("nan")) for r in records}
+        # A model run may cover only the first N test samples (LLM generation is slow): score exactly
+        # those, never count the rest as failures. meta.samples records N.
+        inputs = {k: v for k, v in inputs.items() if k in outputs}
+    rows = [score(outputs.get(k), golds[k]) for k in sorted(inputs)]
+    summary: dict[str, Any] = mean_scores(rows)
+    times = sorted(v for v in ms.values() if v == v)
+    summary["meta"] = {
+        "method": method,
+        "name": name or method,
+        "input": inp,
+        "data": data,
+        "split": split,
+        "samples": len(rows),
+        "ms_per_sample_median": times[len(times) // 2] if times else None,
+        "date": time.strftime("%Y-%m-%d"),
+    }
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    path = RESULTS / f"layout_{name or method}_{inp}_{eval_tag(data, split)}.json"
+    path.write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    return path, summary
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--method", choices=["heuristic", "predictions"], required=True)
@@ -78,37 +125,9 @@ def main() -> None:
     ap.add_argument("--name", help="result name (default: method)")
     ap.add_argument("--only-ids", type=Path, help="JSONL with an `id` per line: score only those samples")
     args = ap.parse_args()
-    base = eval_root(args.data) / args.split
-    inputs = load_inputs(base, args.input)
-    if args.only_ids:  # e.g. the rule-based baseline on exactly the samples an LLM run covered
-        keep = {r["id"] for r in map(json.loads, args.only_ids.open(encoding="utf-8"))}
-        inputs = {k: v for k, v in inputs.items() if k in keep}
-    golds = gold_specs(base)
-    ms: dict[str, float] = {}
-    if args.method == "heuristic":
-        outputs, ms = run_heuristic(inputs)
-    else:
-        outputs = {r["id"]: r["output"] for r in map(json.loads, args.pred.open(encoding="utf-8"))}
-        ms = {r["id"]: r.get("ms", float("nan")) for r in map(json.loads, args.pred.open(encoding="utf-8"))}
-        # A model run may cover only the first N test samples (LLM generation is slow): score exactly
-        # those, never count the rest as failures. meta.samples records N.
-        inputs = {k: v for k, v in inputs.items() if k in outputs}
-    rows = [score(outputs.get(k), golds[k]) for k in sorted(inputs)]
-    summary: dict[str, Any] = mean_scores(rows)
-    times = sorted(v for v in ms.values() if v == v)
-    summary["meta"] = {
-        "method": args.method,
-        "name": args.name or args.method,
-        "input": args.input,
-        "data": args.data,
-        "split": args.split,
-        "samples": len(rows),
-        "ms_per_sample_median": times[len(times) // 2] if times else None,
-        "date": time.strftime("%Y-%m-%d"),
-    }
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    path = RESULTS / f"layout_{args.name or args.method}_{args.input}_{eval_tag(args.data, args.split)}.json"
-    path.write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    _, summary = evaluate_layout(
+        args.method, args.input, args.data, args.split, args.pred, args.name, args.only_ids
+    )
     print(json.dumps(summary, indent=1))
 
 

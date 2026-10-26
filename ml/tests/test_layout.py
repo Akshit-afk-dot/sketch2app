@@ -1,6 +1,7 @@
 """Layout-stage tests: metrics, noise model, LAN server contract."""
 
 import json
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -94,3 +95,26 @@ def test_arrow_ends_survive_a_shaft_cut_into_pieces() -> None:
     for strokes in (shaft + barbs, barbs + shaft[::-1]):
         tail, head = _arrow_ends(strokes)
         assert tail == [0.0, 0.0] and head == [120.0, 0.0]
+
+
+def test_import_run_finds_each_predictions_file(tmp_path: Path) -> None:
+    from s2a.layout.import_run import find_predictions
+
+    run = tmp_path / "sketch2app_llm_results_gemma-4-E4B"
+    run.mkdir()
+    for name in (
+        "predictions_finetuned_gold.jsonl",
+        "predictions_finetuned_recognizer.jsonl",
+        "predictions_fewshot_gold.jsonl",
+        "predictions_finetuned_real_recognizer.jsonl",
+        "predictions_other.jsonl",  # not a layout condition: ignored
+        "metrics.json",
+    ):
+        (run / name).write_text("", encoding="utf-8")
+    found = [(kind, data, inp, p.name) for kind, data, inp, p in find_predictions(tmp_path)]
+    assert found == [
+        ("fewshot", "synth", "gold", "predictions_fewshot_gold.jsonl"),
+        ("finetuned", "synth", "gold", "predictions_finetuned_gold.jsonl"),
+        ("finetuned", "real", "recognizer", "predictions_finetuned_real_recognizer.jsonl"),
+        ("finetuned", "synth", "recognizer", "predictions_finetuned_recognizer.jsonl"),
+    ]

@@ -27,7 +27,7 @@ Newest phase at the top of "Phase log".
    Open once with internet and tap Download (handwriting pack). Then in airplane mode: menu > Sample: Login -> list > Convert; draw something; **camera button > photo of a paper sketch** (plain paper, dark pen, see the cheat sheet). Tell me what breaks.
 3. **Photo study** (the real-world number for photo mode): menu > Photo study. 5-10 classmates x 4-6 tasks each, drawn on paper and photographed; then Export and send me the zip (`python -m s2a.data.real_photos import <zip>`).
 4. **Collect mode** (real drawn sketches, 100-200): menu > Collect data; export the zip the same way.
-5. **Layout LLM on Colab/Kaggle** (Gemma 4 E2B rows): upload `D:/sketch2app-data/llm/sketch2app_llm_bundle.zip` and run `notebooks/layout_sft.ipynb`; bring back the small results zip.
+5. **Layout LLM, Gemma 4 E4B on Kaggle** (6-9 h on a free T4; steps at the top of the notebook): upload `D:/sketch2app-data/llm/sketch2app_llm_bundle.zip` as a Kaggle dataset, import `notebooks/layout_sft.ipynb`, GPU T4 + Internet on, Save & Run All (Commit). Bring back `sketch2app_llm_results_gemma-4-E4B.zip`, then `python -m s2a.layout.import_run <zip> --name gemma4_e4b`.
 6. **Disk**: move the repo out of OneDrive to D: (OneDrive syncs build files and locks Gradle caches).
 7. **RICO terms**: you are the "Researcher" under RICO's research terms (LICENSES.md); don't publish RICO-derived data.
 
@@ -206,7 +206,14 @@ Asked for by the user: take a photo of a paper sketch, upload it in the app, con
 - Re-measure on an idle laptop before the final results: recognizer latency (the 2026-10-11 re-run under
   load read 82 ms and was discarded).
 
-### P6 Layout model — local Qwen3.5-0.8B fine-tune done (2026-10-12); Gemma 4 E2B on Colab pending
+### P6 Layout model — local Qwen3.5-0.8B fine-tune done (2026-10-12); Gemma 4 E4B on Kaggle pending
+
+- 2026-10-27: the larger model is **Gemma 4 E4B** (was E2B). Notebook rewritten for a free T4: QLoRA,
+  batch 2 x 8 with automatic halving on out-of-memory, checkpoints every 100 steps with resume (Colab via
+  Drive, Kaggle via the previous output as an input), results zipped before the optional few-shot baseline
+  and exports, exports built in /tmp. `s2a.layout.import_run` scores its predictions on the same samples
+  (checked: it reproduces the Qwen rows exactly). Setup and scoring dry-run on the laptop; the GPU part has
+  not run yet.
 
 - Result (docs/results.md section 2, same 300 test samples for both): the fine-tuned Qwen does **not** beat
   the rule-based builder on synthetic data. Gold input: tree similarity 0.795 vs 0.814; recognizer input
@@ -214,7 +221,7 @@ Asked for by the user: take a photo of a paper sketch, upload it in the app, con
   vs 200/200. Laptop generation ~13.4 s per spec (RTX 3050 Ti, PyTorch fallback kernels, batch 8).
 - Why, most likely: the synthetic sketches are laid out by our own program, which the rule-based builder
   essentially inverts, so synthetic tests favour the rules. Real sketches (Collect mode, Photo study) are
-  the fair comparison; Gemma 4 E2B (notebook) is the larger candidate. The app keeps rules as default.
+  the fair comparison; Gemma 4 E4B (notebook) is the larger candidate. The app keeps rules as default.
 - Training: 500 steps (4,000 examples x 2 epochs), validation tree similarity rose 0.34 -> 0.68 (step 200)
   -> 0.76 (step 500, best). Resumed twice from checkpoints without loss of progress.
 

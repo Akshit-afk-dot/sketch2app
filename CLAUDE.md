@@ -8,7 +8,7 @@ Offline Android (Flutter) app: sketch app screens with finger/stylus -> interact
 1. Ink capture: strokes = lists of (x, y, t); several screen frames on one canvas.
 2. Stroke recognizer (own model, PyTorch -> ONNX -> `flutter_onnxruntime`): per-stroke class, pairwise grouping, element type + box. Heuristic recognizer is the fallback and the baseline.
 3. Handwriting: ML Kit Digital Ink (en-US pack, offline after first download).
-4. Layout: element list -> canonical UI spec JSON. Fine-tuned Gemma 4 E2B (LoRA) primary, Qwen3.5-0.8B fallback, heuristic builder always available. On-device (`flutter_edge_ai_litertlm`) or LAN (Flask on the laptop).
+4. Layout: element list -> canonical UI spec JSON. Fine-tuned Gemma 4 E4B (QLoRA on Kaggle/Colab, `notebooks/layout_sft.ipynb`) primary, Qwen3.5-0.8B fallback (fine-tuned locally), heuristic builder always available and the default. On-device (`flutter_edge_ai_litertlm`) or LAN (Flask on the laptop).
 5. Renderer: direct Dart interpreter of the spec (not rfw).
 6. Exporter: pure-Dart deterministic templates -> Flutter project that passes `flutter analyze`.
 
