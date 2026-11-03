@@ -22,6 +22,8 @@ optional baseline and exports.
 
 ## Recommended: Kaggle (runs in the background, up to 12 h per session)
 
+The second cell checks for a GPU and stops with a message if there is none, before anything slow starts.
+
 1. kaggle.com > Datasets > New Dataset: upload `sketch2app_llm_bundle.zip` from `D:/sketch2app-data/llm/`
    (Kaggle unpacks it; that is fine).
 2. kaggle.com > Code > New Notebook > File > Import Notebook: this file.
@@ -69,6 +71,15 @@ RUN_FEWSHOT = True                    # the "base model, 3-shot" baseline row (a
 EXPORT_GGUF = True                    # LAN mode: q4_k_m GGUF for llama.cpp on the laptop (about 5 GB)
 EXPORT_LITERTLM = True                # on-device: .litertlm for LiteRT-LM (needs about 30 GB of RAM: Kaggle)
 SEED = 1234"""
+
+PREFLIGHT = r"""import torch
+print("torch", torch.__version__, "| CUDA build", torch.version.cuda)
+if not torch.cuda.is_available():
+    raise RuntimeError(
+        "This session has NO GPU, so it would train on the CPU (days, not hours). Stop the session. Then, in "
+        "the right-hand Session options or Settings > Accelerator, pick GPU T4 x2 (Kaggle: verify your phone "
+        "number first), and start the session again.")
+print("GPU:", torch.cuda.get_device_name(0), f"{torch.cuda.get_device_properties(0).total_memory / 2**30:.1f} GB")"""
 
 INSTALL = '!pip install -q "unsloth==2026.10.3" "jsonschema==4.26.0" "apted==1.0.3"'
 
@@ -360,7 +371,7 @@ nb = {
         "kernelspec": {"display_name": "Python 3", "name": "python3"},
         "language_info": {"name": "python"},
     },
-    "cells": [md(MD_INTRO), code(CONFIG), code(INSTALL), code(SETUP), code(LOAD), code(DATA), code(GENERATE),
+    "cells": [md(MD_INTRO), code(CONFIG), code(PREFLIGHT), code(INSTALL), code(SETUP), code(LOAD), code(DATA), code(GENERATE),
               code(TRAIN), code(TEST), code(FEWSHOT), code(GGUF), code(LITERT), code(FINISH)],
 }
 for c in nb["cells"]:
