@@ -15,10 +15,11 @@ Fine-tunes **Gemma 4 E4B** to turn a sketch's element list into the canonical UI
 **same 300 test samples** as the rule-based builder and the Qwen3.5-0.8B run, and exports the LoRA adapter, a
 GGUF for LAN mode (llama.cpp on the laptop) and a `.litertlm` for the phone.
 
-**Time on a free T4:** about 6-9 hours (training 4-6 h for 4,000 examples x 2 epochs, test generation 1-2 h,
-exports about 1 h). Training saves a checkpoint every 100 steps; if the session ends, running the notebook again
-continues from the last checkpoint. The results zip is written as soon as the test scores exist, before the
-optional baseline and exports.
+**Time on a free T4:** not measured yet. Training is about 4-6 h for 4,000 examples x 2 epochs. Generation runs
+one prompt at a time (see GEN_BATCH), so each validation check and the 300-sample test runs take longer than the
+first run's estimate; the first validation check's time sets the total. Training saves a checkpoint every 100
+steps; if the session ends, running the notebook again continues from the last checkpoint. The results zip is
+written as soon as the test scores exist, before the optional baseline and exports.
 
 ## Recommended: Kaggle (runs in the background, up to 12 h per session)
 
@@ -66,7 +67,9 @@ EVAL_EVERY = 100                      # steps between validation generations (ea
 EVAL_SAMPLES = 32                     # validation prompts generated per check
 PATIENCE = 3                          # stop after this many checks without tree-similarity improvement
 TEST_SAMPLES = 300                    # test prompts per condition: the same samples as the other models
-GEN_BATCH = 8                         # prompts per generation batch; halved automatically on out-of-memory
+GEN_BATCH = 1                         # one prompt at a time: batched generation with left padding made Gemma 4 E4B
+                                      # emit invalid JSON for every padded prompt in the first run (13% valid vs 89%
+                                      # unpadded; Qwen, batched the same way, was unaffected). Slower, but correct.
 RUN_FEWSHOT = True                    # the "base model, 3-shot" baseline row (about 1 h more)
 EXPORT_GGUF = True                    # LAN mode: q4_k_m GGUF for llama.cpp on the laptop (about 5 GB)
 EXPORT_LITERTLM = True                # on-device: .litertlm for LiteRT-LM (needs about 30 GB of RAM: Kaggle)
@@ -229,6 +232,9 @@ class TreeSimilarityEarlyStop(TrainerCallback):
         outs, _ = generate([r["prompt"] for r in val[:EVAL_SAMPLES]])
         m = evaluate(val[:EVAL_SAMPLES], outs)
         self.history.append({"step": state.global_step, **m}); print(self.history[-1])
+        if m["json_valid"] < 0.5:
+            print("WARNING: under half of the validation outputs are valid JSON. The generation path is broken, "
+                  "so these scores and the saved 'best' adapter are not meaningful. Stop the run and check GEN_BATCH.")
         if m["tree_similarity"] > self.best:
             self.best, self.bad = m["tree_similarity"], 0
             model.save_pretrained(f"{OUT_DIR}/adapter"); tokenizer.save_pretrained(f"{OUT_DIR}/adapter")
@@ -278,7 +284,8 @@ from safetensors.torch import load_file
 set_peft_model_state_dict(model, load_file(f"{OUT_DIR}/adapter/adapter_model.safetensors"))
 metrics_path = f"{OUT_DIR}/metrics.json"
 results = json.load(open(metrics_path)) if os.path.exists(metrics_path) else {}
-results.update({"model": MODEL, "train_examples": len(train), "best_val_tree_similarity": early.best})
+results.update({"model": MODEL, "train_examples": len(train), "best_val_tree_similarity": early.best,
+                "gen_batch": GEN_BATCH})
 for cond, rows in tests.items():
     if f"finetuned_{cond}" in results:
         continue  # already done in an earlier session
