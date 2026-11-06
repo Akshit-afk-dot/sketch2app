@@ -73,22 +73,20 @@ GEN_BATCH = 1                         # one prompt at a time: batched generation
 RUN_FEWSHOT = True                    # the "base model, 3-shot" baseline row (about 1 h more)
 EXPORT_GGUF = True                    # LAN mode: q4_k_m GGUF for llama.cpp on the laptop (about 5 GB)
 EXPORT_LITERTLM = True                # on-device: .litertlm for LiteRT-LM (needs about 30 GB of RAM: Kaggle)
-SEED = 1234
-# Evaluate-only run: skip training and score the adapter in an attached dataset whose folder is named
-# 'adapter' (adapter_model.safetensors + adapter_config.json, e.g. checkpoint-500 from an earlier run).
-# Scores come first: the few-shot baseline and the exports are switched off in this mode.
-EVAL_ONLY = False
-if EVAL_ONLY:
-    RUN_FEWSHOT = EXPORT_GGUF = EXPORT_LITERTLM = False"""
+SEED = 1234"""
 
-PREFLIGHT = r"""import torch
-print("torch", torch.__version__, "| CUDA build", torch.version.cuda)
-if not torch.cuda.is_available():
+PREFLIGHT = r"""# No torch import here: pip runs after this cell and could replace an already imported package.
+import subprocess
+try:
+    gpus = subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True, timeout=60).stdout.strip()
+except Exception:
+    gpus = ""
+if "GPU" not in gpus:
     raise RuntimeError(
         "This session has NO GPU, so it would train on the CPU (days, not hours). Stop the session. Then, in "
         "the right-hand Session options or Settings > Accelerator, pick GPU T4 x2 (Kaggle: verify your phone "
         "number first), and start the session again.")
-print("GPU:", torch.cuda.get_device_name(0), f"{torch.cuda.get_device_properties(0).total_memory / 2**30:.1f} GB")"""
+print("GPU OK:", gpus.splitlines()[0])"""
 
 INSTALL = '!pip install -q "unsloth==2026.10.3" "jsonschema==4.26.0" "apted==1.0.3"'
 
@@ -174,7 +172,7 @@ DATA = r"""def chat(prompt, answer=None):
         msgs.append({"role": "assistant", "content": answer})
     kw = {} if IS_GEMMA else {"enable_thinking": False}
     text = tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=answer is None, **kw)
-    return text.removeprefix("<bos>")  # the trainer adds <bos> itself
+    return text.removeprefix("<bos>")  # no <bos> in training or generation: this tokenizer does not add one
 
 from datasets import Dataset
 train_ds = Dataset.from_list([{"text": chat(r["prompt"], r["completion"])} for r in train])
@@ -264,16 +262,7 @@ def make_trainer(batch, accum):
     return train_on_responses_only(t, instruction_part="<|im_start|>user\n", response_part="<|im_start|>assistant\n")
 
 early = TreeSimilarityEarlyStop()
-if EVAL_ONLY:
-    from peft import set_peft_model_state_dict
-    from safetensors.torch import load_file
-    adapter_files = glob.glob("/kaggle/input/**/adapter/adapter_model.safetensors", recursive=True)
-    if not adapter_files:
-        raise FileNotFoundError("EVAL_ONLY needs a dataset attached with a folder named adapter/ "
-                                "holding adapter_model.safetensors and adapter_config.json")
-    set_peft_model_state_dict(model, load_file(adapter_files[0]))
-    print("loaded", adapter_files[0], "- training skipped")
-elif early.finished:
+if early.finished:
     print("training already finished; best validation tree similarity", early.best)
 else:
     batch, accum = BATCH, GRAD_ACCUM
@@ -292,15 +281,14 @@ else:
     early.finished = True; early.save()
 json.dump(early.history, open(f"{OUT_DIR}/val_history.json", "w"), indent=1)"""
 
-TEST = r"""# Load the chosen adapter (best by validation tree similarity; in EVAL_ONLY mode it was loaded before training was
-# skipped), generate the test specs, save and package them.
+TEST = r"""# Load the best adapter's weights (by validation tree similarity) into the trained adapter, so the model has
+# one adapter to evaluate, merge and export; then generate the test specs, save and package them.
 from peft import set_peft_model_state_dict
 from safetensors.torch import load_file
-if not EVAL_ONLY:  # the evaluate-only run loaded its adapter above
-    set_peft_model_state_dict(model, load_file(f"{OUT_DIR}/adapter/adapter_model.safetensors"))
+set_peft_model_state_dict(model, load_file(f"{OUT_DIR}/adapter/adapter_model.safetensors"))
 metrics_path = f"{OUT_DIR}/metrics.json"
 results = json.load(open(metrics_path)) if os.path.exists(metrics_path) else {}
-results.update({"model": MODEL, "train_examples": len(train), "best_val_tree_similarity": None if EVAL_ONLY else early.best, "eval_only": EVAL_ONLY,
+results.update({"model": MODEL, "train_examples": len(train), "best_val_tree_similarity": early.best,
                 "gen_batch": GEN_BATCH})
 for cond, rows in tests.items():
     if f"finetuned_{cond}" in results:

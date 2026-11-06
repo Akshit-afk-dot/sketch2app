@@ -27,7 +27,7 @@ Newest phase at the top of "Phase log".
    Open once with internet and tap Download (handwriting pack). Then in airplane mode: menu > Sample: Login -> list > Convert; draw something; **camera button > photo of a paper sketch** (plain paper, dark pen, see the cheat sheet). Tell me what breaks.
 3. **Photo study** (the real-world number for photo mode): menu > Photo study. 5-10 classmates x 4-6 tasks each, drawn on paper and photographed; then Export and send me the zip (`python -m s2a.data.real_photos import <zip>`).
 4. **Collect mode** (real drawn sketches, 100-200): menu > Collect data; export the zip the same way.
-5. **Layout LLM, Gemma 4 E4B on Kaggle** (6-9 h on a free T4; steps at the top of the notebook): upload `D:/sketch2app-data/llm/sketch2app_llm_bundle.zip` as a Kaggle dataset, import `notebooks/layout_sft.ipynb`, GPU T4 + Internet on, Save & Run All (Commit). Bring back `sketch2app_llm_results_gemma-4-E4B.zip`, then `python -m s2a.layout.import_run <zip> --name gemma4_e4b`.
+5. **Layout LLM, score the trained Gemma 4 E4B on Kaggle** (training is done; capped at 8.5 h): new notebook from `notebooks/layout_eval_e4b.ipynb`; inputs: the bundle dataset and `D:/sketch2app-data/llm/checkpoint500_adapter/adapter/adapter_model.safetensors`; GPU T4 x2 + Internet on; Save & Run All (Commit). Bring back `sketch2app_llm_results_gemma-4-E4B.zip`, then `python -m s2a.layout.import_run <zip> --name gemma4_e4b`.
 6. **Disk**: move the repo out of OneDrive to D: (OneDrive syncs build files and locks Gradle caches).
 7. **RICO terms**: you are the "Researcher" under RICO's research terms (LICENSES.md); don't publish RICO-derived data.
 
@@ -214,6 +214,20 @@ Asked for by the user: take a photo of a paper sketch, upload it in the app, con
   and exports, exports built in /tmp. `s2a.layout.import_run` scores its predictions on the same samples
   (checked: it reproduces the Qwen rows exactly). Setup and scoring dry-run on the laptop; the GPU part has
   not run yet.
+- 2026-11-05/07: first Kaggle run. Training finished (500/500 steps, loss 1.12 -> 0.089; Qwen ended at 0.096),
+  but test generation was broken and the session ended during the second test set. Batched generation with left
+  padding broke this model on Kaggle: prompts needing no padding 34/38 valid JSON, padded 35/262 (Qwen, batched the
+  same way, 256/262). Training was not affected: nearly every batch of 2 had a padded sample and the loss still
+  fell to 0.089. Stock transformers Gemma 4 (tiny random model) shows no such break, so the cause is elsewhere in
+  the Unsloth/fp16 generation path; not pinned down further, one-prompt-at-a-time generation avoids it. Preview from
+  those 38 unpadded outputs (the longest prompts, gold input): E4B 0.673 tree similarity, Qwen 0.679, rules 0.770.
+  `notebooks/layout_eval_e4b.ipynb` scores checkpoint-500 without retraining: preflight of GPU, internet and inputs
+  (adapter by SHA-256) in seconds, adapter load verified tensor by tensor, every spec flushed to disk, both test sets
+  advance together, quality gate after 20 outputs, 8.5 h budget. Its real code ran on the laptop against a tiny
+  stand-in model with the real tokenizer and data, through every ending (14 checks), and its zip through
+  `import_run`. Real Gemma on the GPU has not run in it yet. Note: neither training nor generation has `<bos>` (this
+  tokenizer adds none and the text strips it); they match, 300/300 real rows checked. A retrain should decide this
+  deliberately.
 
 - Result (docs/results.md section 2, same 300 test samples for both): the fine-tuned Qwen does **not** beat
   the rule-based builder on synthetic data. Gold input: tree similarity 0.795 vs 0.814; recognizer input

@@ -202,6 +202,11 @@ frame width so zoom does not matter. Key feature: enclosed area / bbox area is p
   (`--gpu-layers`); the stock E4B `.litertlm` is 3.0-3.7 GB (E2B: 2.0-2.6 GB), so on-device it needs a
   phone with about 8 GB of RAM. The large exports are built in /tmp (the merged 16-bit model is about
   16 GB) and only the final files are kept. Rules stay the default until real-sketch numbers say otherwise.
+- **E4B generation runs one prompt at a time.** In the first Kaggle run, batched generation with left padding gave
+  valid JSON for 13% of padded prompts against 89% of unpadded ones; Qwen, batched the same way, was unaffected.
+  Slower, but correct. Evaluation has its own notebook (`layout_eval_e4b.ipynb`) because training did not need
+  repeating; it checks its inputs first and saves each spec as it is generated, since the first run lost a whole
+  test set by writing predictions only at the end.
 
 ## 10. Collect mode (P5)
 
