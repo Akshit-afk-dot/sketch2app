@@ -13,8 +13,8 @@ Newest phase at the top of "Phase log".
 | P3 Data pipeline | done: 42,266 synthetic samples (by-app splits), legend-coverage augmentation, data report |
 | P4 Recognizer | done: typed F1 0.980 vs 0.487 rule-based (synthetic test); ONNX + Dart parity |
 | P5 Collect mode | done (app + import + per-participant split); real sketches pending (needs people) |
-| P6 Layout LLM | local Qwen3.5-0.8B LoRA done: 0.782 vs rules 0.802 on recognizer input (does not beat rules on synthetic data); Gemma on Colab pending |
-| P7 Evaluation | rule-based and Qwen rows done (end to end 200/200 vs 189/200 rendered); real-data and Gemma rows pending |
+| P6 Layout LLM | Qwen3.5-0.8B (laptop) and Gemma 4 E4B (Kaggle T4) fine-tuned and scored. Raw outputs do not beat the rules significantly (E4B +0.017 tree similarity, 95% CI [-0.007, +0.038]); with the app's rules fallback for invalid outputs both do (E4B +0.041 [+0.027, +0.056], Qwen +0.025 [+0.009, +0.041]). Rules stay the default (latency) |
+| P7 Evaluation | rule-based, Qwen and Gemma rows done (end to end rendered: rules 200/200, Qwen 192/200, Gemma 190/200, before fallback); paired same-sample comparison with bootstrap intervals; real-data rows pending |
 | P8 Demo polish | 4 built-in samples, debug overlay, cheat sheet; device rehearsal pending |
 | P9 Docs | README, DESIGN, demo script, viva notes, report outline; kept current |
 | P10 GRPO (stretch) | not started |
@@ -27,7 +27,7 @@ Newest phase at the top of "Phase log".
    Open once with internet and tap Download (handwriting pack). Then in airplane mode: menu > Sample: Login -> list > Convert; draw something; **camera button > photo of a paper sketch** (plain paper, dark pen, see the cheat sheet). Tell me what breaks.
 3. **Photo study** (the real-world number for photo mode): menu > Photo study. 5-10 classmates x 4-6 tasks each, drawn on paper and photographed; then Export and send me the zip (`python -m s2a.data.real_photos import <zip>`).
 4. **Collect mode** (real drawn sketches, 100-200): menu > Collect data; export the zip the same way.
-5. **Layout LLM, score the trained Gemma 4 E4B on Kaggle** (training is done; capped at 8.5 h): new notebook from `notebooks/layout_eval_e4b.ipynb`; inputs: the bundle dataset and `D:/sketch2app-data/llm/checkpoint500_adapter/adapter/adapter_model.safetensors`; GPU T4 x2 + Internet on; Save & Run All (Commit). Bring back `sketch2app_llm_results_gemma-4-E4B.zip`, then `python -m s2a.layout.import_run <zip> --name gemma4_e4b`.
+5. **Optional: Gemma 4 E4B exports** (q4_k_m GGUF for LAN mode, `.litertlm` for the phone) if the LLM should be in the demo: a separate notebook run from the checkpoint-500 adapter. Its scoring is done (2026-11-09).
 6. **Disk**: move the repo out of OneDrive to D: (OneDrive syncs build files and locks Gradle caches).
 7. **RICO terms**: you are the "Researcher" under RICO's research terms (LICENSES.md); don't publish RICO-derived data.
 
@@ -206,7 +206,7 @@ Asked for by the user: take a photo of a paper sketch, upload it in the app, con
 - Re-measure on an idle laptop before the final results: recognizer latency (the 2026-10-11 re-run under
   load read 82 ms and was discarded).
 
-### P6 Layout model — local Qwen3.5-0.8B fine-tune done (2026-10-12); Gemma 4 E4B on Kaggle pending
+### P6 Layout model — Qwen3.5-0.8B (2026-10-12) and Gemma 4 E4B (2026-11-09) fine-tuned and scored
 
 - 2026-10-27: the larger model is **Gemma 4 E4B** (was E2B). Notebook rewritten for a free T4: QLoRA,
   batch 2 x 8 with automatic halving on out-of-memory, checkpoints every 100 steps with resume (Colab via
@@ -228,6 +228,21 @@ Asked for by the user: take a photo of a paper sketch, upload it in the app, con
   `import_run`. Real Gemma on the GPU has not run in it yet. Note: neither training nor generation has `<bos>` (this
   tokenizer adds none and the text strips it); they match, 300/300 real rows checked. A retrain should decide this
   deliberately.
+- 2026-11-09: E4B scored with `layout_eval_e4b.ipynb` on a Kaggle T4: stopped at its 8.5 h budget after 255 gold /
+  254 recognizer-input samples of 300 (59.8 s per spec mean, 47.7 s median; float32 on the T4). The laptop re-score
+  (`import_run`) matched the notebook's own numbers. Gold input: JSON valid 0.973, schema valid 0.965, tree
+  similarity 0.835, type F1 0.872, link F1 0.855; recognizer input: 0.976 / 0.957 / 0.813 / 0.856 / 0.580. End to
+  end 190/200 rendered (before fallback), 20/20 exports pass analyze. Because the rows cover different samples,
+  `s2a.layout.compare` puts rules, Qwen and E4B on the same 255/254 samples with paired bootstrap intervals
+  (10,000 resamples, seed 1234). Raw outputs: E4B minus rules +0.017 [-0.007, +0.038] (gold) and +0.005 [-0.020,
+  +0.029] (recognizer), so not distinguishable from zero, though E4B wins 110 samples and loses 57 (gold); its
+  invalid outputs (9 and 11, scored 0) cost about 0.03. With the app's policy measured conservatively (the model's
+  spec where it validates, else the rules', no repair or retry): E4B 0.860 vs rules 0.819, +0.041 [+0.027, +0.056]
+  (gold) and +0.038 [+0.024, +0.052] (recognizer); Qwen +0.025 [+0.009, +0.041] and +0.020 [+0.006, +0.035].
+  E4B minus Qwen (raw): +0.029 [-0.001, +0.059] and +0.014 [-0.015, +0.042]. Rules still lead on type F1, link F1
+  and labels and are about 80,000x faster, and synthetic data is their home ground; the default stays rules until
+  real sketches and on-device latency are measured. The 38-sample preview (E4B 0.673 vs rules 0.770) was a poor
+  guide: those were the longest prompts.
 
 - Result (docs/results.md section 2, same 300 test samples for both): the fine-tuned Qwen does **not** beat
   the rule-based builder on synthetic data. Gold input: tree similarity 0.795 vs 0.814; recognizer input

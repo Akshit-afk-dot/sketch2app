@@ -118,3 +118,26 @@ def test_import_run_finds_each_predictions_file(tmp_path: Path) -> None:
         ("finetuned", "real", "recognizer", "predictions_finetuned_real_recognizer.jsonl"),
         ("finetuned", "synth", "recognizer", "predictions_finetuned_recognizer.jsonl"),
     ]
+
+
+def test_paired_comparison_counts_and_bounds() -> None:
+    from s2a.layout.compare import bootstrap_ci, paired
+
+    diff = np.array([0.1, 0.1, -0.05, 0.0, 0.0, 0.2])
+    p = paired(diff)
+    assert (p["wins"], p["losses"], p["ties"]) == (3, 1, 2)
+    assert abs(p["mean"] - diff.mean()) < 1e-12
+    lo, hi = p["ci95"]
+    assert lo <= p["mean"] <= hi
+    assert bootstrap_ci(diff) == bootstrap_ci(diff)  # fixed seed: the same interval every time
+    assert bootstrap_ci(np.zeros(5)) == (0.0, 0.0)  # no spread, no interval
+
+
+def test_fallback_replaces_only_invalid_outputs() -> None:
+    from s2a.layout.compare import with_fallback
+
+    model = np.array([0.9, 0.0, 0.6, 0.0])
+    valid = np.array([True, False, True, False])
+    rules = np.array([0.8, 0.7, 0.9, 0.5])
+    # the model's own score where it validates (even when the rules were better), the rules' score elsewhere
+    assert with_fallback(model, valid, rules).tolist() == [0.9, 0.7, 0.6, 0.5]

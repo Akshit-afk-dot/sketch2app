@@ -1,0 +1,83 @@
+{
+ "meta": {
+  "input": "recognizer",
+  "data": "synth",
+  "split": "test",
+  "samples": 254,
+  "ids_from": "finetuned_gemma4_e4b",
+  "resamples": 10000,
+  "seed": 1234,
+  "date": "2026-11-09"
+ },
+ "rules": {
+  "tree_similarity": 0.8078434510740133
+ },
+ "methods": {
+  "finetuned_gemma4_e4b": {
+   "tree_similarity": 0.813195915933234,
+   "invalid": 11,
+   "vs_rules": {
+    "mean": 0.005352464859220552,
+    "ci95": [
+     -0.020154144782527247,
+     0.028955309969384068
+    ],
+    "wins": 106,
+    "losses": 59,
+    "ties": 89
+   },
+   "with_rules_fallback": {
+    "tree_similarity": 0.8459843069755393,
+    "vs_rules": {
+     "mean": 0.03814085590152587,
+     "ci95": [
+      0.024412763192294077,
+      0.05232091255221297
+     ],
+     "wins": 106,
+     "losses": 48,
+     "ties": 100
+    }
+   },
+   "vs_other": {
+    "finetuned_qwen": {
+     "mean": 0.013606951005107027,
+     "ci95": [
+      -0.01515752640367705,
+      0.042146059028566406
+     ],
+     "wins": 94,
+     "losses": 64,
+     "ties": 96
+    }
+   }
+  },
+  "finetuned_qwen": {
+   "tree_similarity": 0.799588964928127,
+   "invalid": 10,
+   "vs_rules": {
+    "mean": -0.008254486145886468,
+    "ci95": [
+     -0.03248397350931849,
+     0.014443592230984808
+    ],
+    "wins": 96,
+    "losses": 80,
+    "ties": 78
+   },
+   "with_rules_fallback": {
+    "tree_similarity": 0.8281610519186552,
+    "vs_rules": {
+     "mean": 0.020317600844641764,
+     "ci95": [
+      0.005906617333712709,
+      0.03505133004645955
+     ],
+     "wins": 96,
+     "losses": 70,
+     "ties": 88
+    }
+   }
+  }
+ }
+}

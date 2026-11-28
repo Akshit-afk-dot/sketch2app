@@ -207,6 +207,15 @@ frame width so zoom does not matter. Key feature: enclosed area / bbox area is p
   Slower, but correct. Evaluation has its own notebook (`layout_eval_e4b.ipynb`) because training did not need
   repeating; it checks its inputs first and saves each spec as it is generated, since the first run lost a whole
   test set by writing predictions only at the end.
+- **Measured (2026-11-09), and what it means for the default.** On the same 255 synthetic test samples, E4B's raw
+  outputs score tree similarity 0.835 against the rules' 0.819, a difference whose 95% bootstrap interval includes
+  zero ([-0.007, +0.038]); Qwen's 0.807 is below. The models lose mostly through invalid outputs (scored 0). The
+  app never shows those: it validates, repairs, retries and falls back to the rules. Measured that way (without
+  repair and retry, so conservatively), LLM + rules beats rules alone: E4B +0.041 [+0.027, +0.056], Qwen +0.025
+  [+0.009, +0.041]; similar with recognizer input. So the fallback policy is not just a safety net, it is what makes
+  the LLM worth having. Rules stay the default for now: they lead on type F1, link F1 and labels, are always valid,
+  run in under a millisecond against ~48 s per spec on a T4, and synthetic data favours them; real sketches and
+  on-device latency decide. Comparison code: `s2a.layout.compare` (paired, same samples, fixed seed).
 
 ## 10. Collect mode (P5)
 

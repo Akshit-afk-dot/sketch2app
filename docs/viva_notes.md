@@ -190,11 +190,20 @@ drawings touching the paper's edge. The cheat sheet asks for plain paper, a dark
 
 ## Results you may be challenged on
 
-**37. Your fine-tuned LLM scores below the rule-based builder. Why have it at all?**
-On synthetic data, measured on the same 300 samples, Qwen3.5-0.8B + LoRA reaches tree similarity 0.782
-against 0.802 for the rules (recognizer input), and 95% of its outputs are schema-valid. That data is laid
-out by our own generator, which the rules were written to invert, so it is the rules' home ground. The
-model's value is on what the rules never saw: real people's sketches (Collect mode, Photo study), where
-rules break on unusual layouts. Those numbers decide it, and Gemma 4 E4B (about 5x more effective
-parameters) is still to be measured. Meanwhile the app ships rules as the default and the LLM as an option, with validation, repair,
-retry and the rules as fallback, so a weaker model never costs the user a result.
+**37. Does the fine-tuned LLM beat the rule-based builder?**
+Measured on the same 255 synthetic test samples (`s2a.layout.compare`, paired bootstrap, 95% intervals): raw
+outputs, not significantly. Gemma 4 E4B + LoRA reaches tree similarity 0.835 against 0.819 for the rules
+(+0.017, interval [-0.007, +0.038]); Qwen3.5-0.8B reaches 0.807. The models lose mostly through invalid outputs
+(9 and 12 of 255, scored 0). Used the way the app uses them, the model's spec when it validates and the rules'
+spec when it does not, both beat rules alone: E4B 0.860 (+0.041, [+0.027, +0.056]), Qwen 0.844 (+0.025,
+[+0.009, +0.041]), and similarly with recognizer input (E4B +0.038). The rules still lead on type F1, link F1 and
+labels, are always valid and about 80,000x faster (0.6 ms against ~48 s per spec on a T4), and synthetic data is
+their home ground, because the sketches come from a layout program the rules were written to invert. So the app
+keeps rules as the default and the LLM as an option with validation, repair, retry and the rules as fallback; real
+people's sketches (Collect mode, Photo study) decide the default.
+
+**38. Isn't the "with rules fallback" number flattering the model?**
+No. The switch to the rules uses only schema validation, which the app has at run time without any gold answer, so
+it measures exactly the deployed policy. It is conservative: the app would first repair and retry before falling
+back, and this measurement skips both. It does not hide anything either: the raw-output numbers are reported next
+to it.

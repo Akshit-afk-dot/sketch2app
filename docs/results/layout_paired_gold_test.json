@@ -1,0 +1,83 @@
+{
+ "meta": {
+  "input": "gold",
+  "data": "synth",
+  "split": "test",
+  "samples": 255,
+  "ids_from": "finetuned_gemma4_e4b",
+  "resamples": 10000,
+  "seed": 1234,
+  "date": "2026-11-09"
+ },
+ "rules": {
+  "tree_similarity": 0.8189185001987173
+ },
+ "methods": {
+  "finetuned_gemma4_e4b": {
+   "tree_similarity": 0.8354242000315447,
+   "invalid": 9,
+   "vs_rules": {
+    "mean": 0.016505699832827427,
+    "ci95": [
+     -0.006906824483004884,
+     0.038475161850773765
+    ],
+    "wins": 110,
+    "losses": 57,
+    "ties": 88
+   },
+   "with_rules_fallback": {
+    "tree_similarity": 0.8603875191954191,
+    "vs_rules": {
+     "mean": 0.04146901899670191,
+     "ci95": [
+      0.027355443420886954,
+      0.05561588130227345
+     ],
+     "wins": 110,
+     "losses": 48,
+     "ties": 97
+    }
+   },
+   "vs_other": {
+    "finetuned_qwen": {
+     "mean": 0.02870283361417474,
+     "ci95": [
+      -0.0011463722858762854,
+      0.05894747036445514
+     ],
+     "wins": 97,
+     "losses": 65,
+     "ties": 93
+    }
+   }
+  },
+  "finetuned_qwen": {
+   "tree_similarity": 0.80672136641737,
+   "invalid": 12,
+   "vs_rules": {
+    "mean": -0.012197133781347323,
+    "ci95": [
+     -0.03953146069237405,
+     0.013601329933632254
+    ],
+    "wins": 99,
+    "losses": 83,
+    "ties": 73
+   },
+   "with_rules_fallback": {
+    "tree_similarity": 0.8436193771759659,
+    "vs_rules": {
+     "mean": 0.024700876977248622,
+     "ci95": [
+      0.009184046665737798,
+      0.04086069826522087
+     ],
+     "wins": 99,
+     "losses": 71,
+     "ties": 85
+    }
+   }
+  }
+ }
+}

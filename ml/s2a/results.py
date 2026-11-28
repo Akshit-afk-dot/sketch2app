@@ -55,11 +55,16 @@ def recognizer_rows(split: str, data: str = "synth") -> list[str]:
 
 LAYOUT_METHODS = (
     ("heuristic", "Rule-based builder (baseline)"),
-    ("heuristic_llmsubset", "Rule-based builder, on the LLM rows' samples"),
+    ("heuristic_llmsubset", "Rule-based builder, on the Qwen run's samples"),
+    ("heuristic_gemmasubset", "Rule-based builder, on the Gemma run's samples"),
     ("fewshot_gemma4_e4b", "Gemma 4 E4B base, 3-shot"),
     ("finetuned_gemma4_e4b", "Gemma 4 E4B + LoRA"),
     ("finetuned_qwen", "Qwen3.5-0.8B + LoRA"),
 )
+
+
+# Rule-based rows computed on exactly the samples an LLM run covered (`s2a.layout.evaluate --only-ids`).
+SUBSET_BASELINES = ("heuristic_llmsubset", "heuristic_gemmasubset")
 
 
 def layout_rows(inp: str, split: str = "test") -> list[str]:
@@ -67,7 +72,7 @@ def layout_rows(inp: str, split: str = "test") -> list[str]:
     for name, label in LAYOUT_METHODS:
         r = load(f"layout_{name}_{inp}_{split}.json")
         if r is None:
-            if name != "heuristic_llmsubset":  # only shown once an LLM run exists
+            if name not in SUBSET_BASELINES:  # only shown once an LLM run exists
                 rows.append(f"| {label} | {PENDING} | | | | | | | |")
             continue
         rows.append(
@@ -79,10 +84,58 @@ def layout_rows(inp: str, split: str = "test") -> list[str]:
     return rows
 
 
+def paired_section() -> list[str]:
+    """Same-samples comparison with the rule-based builder (s2a.layout.compare), with bootstrap intervals."""
+    labels = dict(LAYOUT_METHODS)
+
+    def ci(p: dict[str, Any]) -> str:
+        return f"{p['mean']:+.3f} [{p['ci95'][0]:+.3f}, {p['ci95'][1]:+.3f}]"
+
+    rows: list[str] = []
+    notes: list[str] = []
+    for inp, label in (("gold", "Gold elements"), ("recognizer", "Recognizer output")):
+        r = load(f"layout_paired_{inp}_test.json")
+        if r is None:
+            continue
+        n = r["meta"]["samples"]
+        rows.append(f"| {label} | {n} | Rule-based builder | {f(r['rules']['tree_similarity'])} | | | | | |")
+        for name, m in r["methods"].items():
+            v, fb = m["vs_rules"], m["with_rules_fallback"]
+            rows.append(
+                f"| {label} | {n} | {labels.get(name, name)} | {f(m['tree_similarity'])} | {m['invalid']} | "
+                f"{ci(v)} | {v['wins']} / {v['losses']} / {v['ties']} | **{f(fb['tree_similarity'])}** | "
+                f"{ci(fb['vs_rules'])} |"
+            )
+        first = r["meta"]["ids_from"]
+        for other, p in r["methods"][first].get("vs_other", {}).items():
+            notes.append(
+                f"{label}: {labels.get(first, first)} minus {labels.get(other, other)}, raw outputs: {ci(p)}."
+            )
+    if not rows:
+        return []
+    return [
+        "### Same samples, paired (`python -m s2a.layout.compare`)",
+        "",
+        "Every method on exactly the samples the first LLM run covered. Δ = mean paired difference in tree",
+        "similarity to the rule-based builder, with a 95% bootstrap interval (10,000 resamples of the samples,",
+        "seed 1234); W / L / T = samples won / lost / tied. *With rules fallback* = the model's spec where its",
+        "output validates and the rule-based spec where it does not: the app's policy, measured without its",
+        "repair and retry steps, so conservative.",
+        "",
+        "| Input | Samples | Method | Tree sim. | Invalid outputs | Δ vs rules (95% CI) | W / L / T "
+        "| With rules fallback | Δ vs rules (95% CI) |",
+        "|---|---:|---|---:|---:|---|---|---:|---|",
+        *rows,
+        "",
+        *[f"- {n}" for n in notes],
+        "",
+    ]
+
+
 def e2e_rows() -> list[str]:
     rows = []
     for name, label in LAYOUT_METHODS:
-        if name == "heuristic_llmsubset":
+        if name in SUBSET_BASELINES:
             continue
         r = load(f"e2e_{name}_test.json")
         if r is None:
@@ -260,7 +313,9 @@ def main() -> None:
         "## 2. Layout (element list -> UI spec)",
         "",
         "Tree similarity = 1 - TED / max(|T|) (APTED, structure only); type F1 over leaf element types; link F1",
-        "only over samples whose gold spec has navigation links.",
+        "only over samples whose gold spec has navigation links. A language-model run may cover only the first N",
+        "of the 300 test samples (generation is slow and a run has a time limit): the Samples column says how",
+        "many, each row is scored on exactly those, and the paired table below puts every method on the same ones.",
         "",
         "### Input: gold element lists (layout stage in isolation)",
         "",
@@ -280,6 +335,7 @@ def main() -> None:
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
         *layout_rows("recognizer", "real_test"),
         "",
+        *paired_section(),
         "## 3. Spec format and export",
         "",
     ]

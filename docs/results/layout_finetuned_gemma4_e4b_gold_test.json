@@ -1,0 +1,20 @@
+{
+ "json_valid": 0.9725490196078431,
+ "schema_valid": 0.9647058823529412,
+ "tree_similarity": 0.8354242000315446,
+ "type_f1": 0.8723542707476625,
+ "link_f1": 0.8548066174826738,
+ "n_link_f1": 71,
+ "label_accuracy": 0.9443799519354298,
+ "screens_correct": 0.9647058823529412,
+ "meta": {
+  "method": "predictions",
+  "name": "finetuned_gemma4_e4b",
+  "input": "gold",
+  "data": "synth",
+  "split": "test",
+  "samples": 255,
+  "ms_per_sample_median": 47742.7453994751,
+  "date": "2026-11-09"
+ }
+}

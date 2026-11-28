@@ -1,0 +1,14 @@
+{
+ "sketches": 200,
+ "spec_valid_rate": 0.95,
+ "render_success_rate": 0.95,
+ "render_errors": [],
+ "exported_analyze_pass": "20/20",
+ "laptop_ms_median": {
+  "recognizer": 52.25084999801766,
+  "layout": 47843.05131435394
+ },
+ "handwriting": "oracle (gold labels); ML Kit is measured on the device",
+ "layout": "finetuned_gemma4_e4b",
+ "seconds": 331.1
+}

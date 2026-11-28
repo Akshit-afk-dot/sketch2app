@@ -31,16 +31,19 @@ Export and parity: ONNX 8.05 MB; PyTorch vs ONNX Runtime 1.28.0 max |diff| 9.9e-
 ## 2. Layout (element list -> UI spec)
 
 Tree similarity = 1 - TED / max(|T|) (APTED, structure only); type F1 over leaf element types; link F1
-only over samples whose gold spec has navigation links.
+only over samples whose gold spec has navigation links. A language-model run may cover only the first N
+of the 300 test samples (generation is slow and a run has a time limit): the Samples column says how
+many, each row is scored on exactly those, and the paired table below puts every method on the same ones.
 
 ### Input: gold element lists (layout stage in isolation)
 
 | Method | Samples | JSON valid | Schema valid | Tree sim. | Type F1 | Link F1 | Labels | ms/sample |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Rule-based builder (baseline) | 1000 | 1.000 | 1.000 | **0.816** | 0.873 | 0.934 | 0.995 | 0.4 |
-| Rule-based builder, on the LLM rows' samples | 300 | 1.000 | 1.000 | **0.814** | 0.873 | 0.929 | 0.994 | 0.6 |
+| Rule-based builder, on the Qwen run's samples | 300 | 1.000 | 1.000 | **0.814** | 0.873 | 0.929 | 0.994 | 0.6 |
+| Rule-based builder, on the Gemma run's samples | 255 | 1.000 | 1.000 | **0.819** | 0.880 | 0.918 | 0.994 | 0.5 |
 | Gemma 4 E4B base, 3-shot | pending | | | | | | | |
-| Gemma 4 E4B + LoRA | pending | | | | | | | |
+| Gemma 4 E4B + LoRA | 255 | 0.973 | 0.965 | **0.835** | 0.872 | 0.855 | 0.944 | 47742.7 |
 | Qwen3.5-0.8B + LoRA | 300 | 0.963 | 0.947 | **0.795** | 0.831 | 0.800 | 0.920 | 13939.6 |
 
 ### Input: trained recognizer output (realistic errors)
@@ -48,9 +51,10 @@ only over samples whose gold spec has navigation links.
 | Method | Samples | JSON valid | Schema valid | Tree sim. | Type F1 | Link F1 | Labels | ms/sample |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Rule-based builder (baseline) | 1000 | 1.000 | 1.000 | **0.801** | 0.865 | 0.687 | 0.973 | 0.4 |
-| Rule-based builder, on the LLM rows' samples | 300 | 1.000 | 1.000 | **0.802** | 0.868 | 0.674 | 0.971 | 0.6 |
+| Rule-based builder, on the Qwen run's samples | 300 | 1.000 | 1.000 | **0.802** | 0.868 | 0.674 | 0.971 | 0.6 |
+| Rule-based builder, on the Gemma run's samples | 254 | 1.000 | 1.000 | **0.808** | 0.876 | 0.681 | 0.972 | 0.5 |
 | Gemma 4 E4B base, 3-shot | pending | | | | | | | |
-| Gemma 4 E4B + LoRA | pending | | | | | | | |
+| Gemma 4 E4B + LoRA | 254 | 0.976 | 0.957 | **0.813** | 0.856 | 0.580 | 0.925 | 46982.0 |
 | Qwen3.5-0.8B + LoRA | 300 | 0.960 | 0.950 | **0.782** | 0.832 | 0.551 | 0.912 | 13433.3 |
 
 ### Input: trained recognizer output on real sketches (held-out participants)
@@ -61,6 +65,26 @@ only over samples whose gold spec has navigation links.
 | Gemma 4 E4B base, 3-shot | pending | | | | | | | |
 | Gemma 4 E4B + LoRA | pending | | | | | | | |
 | Qwen3.5-0.8B + LoRA | pending | | | | | | | |
+
+### Same samples, paired (`python -m s2a.layout.compare`)
+
+Every method on exactly the samples the first LLM run covered. Δ = mean paired difference in tree
+similarity to the rule-based builder, with a 95% bootstrap interval (10,000 resamples of the samples,
+seed 1234); W / L / T = samples won / lost / tied. *With rules fallback* = the model's spec where its
+output validates and the rule-based spec where it does not: the app's policy, measured without its
+repair and retry steps, so conservative.
+
+| Input | Samples | Method | Tree sim. | Invalid outputs | Δ vs rules (95% CI) | W / L / T | With rules fallback | Δ vs rules (95% CI) |
+|---|---:|---|---:|---:|---|---|---:|---|
+| Gold elements | 255 | Rule-based builder | 0.819 | | | | | |
+| Gold elements | 255 | Gemma 4 E4B + LoRA | 0.835 | 9 | +0.017 [-0.007, +0.038] | 110 / 57 / 88 | **0.860** | +0.041 [+0.027, +0.056] |
+| Gold elements | 255 | Qwen3.5-0.8B + LoRA | 0.807 | 12 | -0.012 [-0.040, +0.014] | 99 / 83 / 73 | **0.844** | +0.025 [+0.009, +0.041] |
+| Recognizer output | 254 | Rule-based builder | 0.808 | | | | | |
+| Recognizer output | 254 | Gemma 4 E4B + LoRA | 0.813 | 11 | +0.005 [-0.020, +0.029] | 106 / 59 / 89 | **0.846** | +0.038 [+0.024, +0.052] |
+| Recognizer output | 254 | Qwen3.5-0.8B + LoRA | 0.800 | 10 | -0.008 [-0.032, +0.014] | 96 / 80 / 78 | **0.828** | +0.020 [+0.006, +0.035] |
+
+- Gold elements: Gemma 4 E4B + LoRA minus Qwen3.5-0.8B + LoRA, raw outputs: +0.029 [-0.001, +0.059].
+- Recognizer output: Gemma 4 E4B + LoRA minus Qwen3.5-0.8B + LoRA, raw outputs: +0.014 [-0.015, +0.042].
 
 ## 3. Spec format and export
 
@@ -80,7 +104,7 @@ matched elements): ML Kit only runs on Android, so its accuracy and latency are 
 |---|---:|---:|---:|---:|---:|---:|
 | Rule-based builder (baseline) | 200 | 1.000 | **1.000** | 20/20 | 52.3 | 10.3 |
 | Gemma 4 E4B base, 3-shot | pending | | | | | |
-| Gemma 4 E4B + LoRA | pending | | | | | |
+| Gemma 4 E4B + LoRA | 200 | 0.950 | **0.950** | 20/20 | 52.3 | 47843.1 |
 | Qwen3.5-0.8B + LoRA | 200 | 0.960 | **0.960** | 20/20 | 52.3 | 13433.3 |
 
 | Measure | Value |
